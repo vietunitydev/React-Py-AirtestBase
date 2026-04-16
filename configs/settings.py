@@ -6,7 +6,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Sử dụng 127.0.0.1:5037 (adb server cục bộ mặc định) để kết nối thiết bị qua wifi
 DEVICE_URIS = [
     "android://127.0.0.1:5037/192.168.99.71:44087",
-    "android://127.0.0.1:5037/192.168.99.74:41885",  # Add other devices here
+    "android://127.0.0.1:5037/192.168.99.74:44607",  # Add other devices here
 ]
 TEST_SCRIPTS = [
     "tests/test_login.py",
@@ -15,7 +15,8 @@ TEST_SCRIPTS = [
     # "tests/test_profile_update.py",
 ]
 
-TEST_APP_PACKAGE = "com.netease.mhxy"
+TEST_APP_PACKAGE = "com.aiavatar.nemrecall"
+TEST_APP_ACTIVITY = None
 
 LOG_DIR = os.path.join(PROJECT_ROOT, "logs")
 REPORT_DIR = os.path.join(PROJECT_ROOT, "reports")

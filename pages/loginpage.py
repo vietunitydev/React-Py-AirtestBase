@@ -17,7 +17,7 @@ class LoginPage(BasePage):
         """Flow"""
         
         # 1. wait and click app_icon
-        self.wait_and_click(app_icon, "Click App Icon")
+        # self.wait_and_click(app_icon, "Click App Icon")
         
         # 2. sleep 3s, wait home_view
         sleep(self.HOME_VIEW_WAIT_SECONDS)

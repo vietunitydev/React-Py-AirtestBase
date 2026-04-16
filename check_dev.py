@@ -8,7 +8,7 @@ from airtest.core.api import *
 PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 DEVICES = [
     "android://127.0.0.1:5037/192.168.99.71:44087",
-    "android://127.0.0.1:5037/192.168.99.74:41885",  # Add other devices here
+    "android://127.0.0.1:5037/192.168.99.74:42835",  # Add other devices here
 ]
 
 def get_snapshot_folder():

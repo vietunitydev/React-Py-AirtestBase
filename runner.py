@@ -30,6 +30,25 @@ def build_run_key(device_uri, test_file, attempt):
     return f"{device_uri}|{test_file}|{attempt}|{time.time_ns()}"
 
 
+def detect_non_retryable_error(stdout, stderr):
+    """Return True for deterministic configuration/setup errors that retries cannot fix."""
+    combined = f"{stdout}\n{stderr}"
+    non_retryable_patterns = [
+        "NON_RETRYABLE:",
+        "No activities found to run",
+        "AIRTEST_DEVICE_URI is required",
+        "ModuleNotFoundError",
+    ]
+    return any(pattern in combined for pattern in non_retryable_patterns)
+
+
+def trim_error_text(text, limit=1200):
+    text = (text or "").strip()
+    if len(text) <= limit:
+        return text
+    return text[-limit:]
+
+
 def run_test_on_device(device_uri, test_file, run_id, date_str, attempt, run_key, result_queue):
     """Worker function to run a script on a specific device."""
     script_path = os.path.join(RUNNER_ROOT, test_file)
@@ -44,6 +63,7 @@ def run_test_on_device(device_uri, test_file, run_id, date_str, attempt, run_key
     status = "FAIL"
     error_message = ""
     return_code = None
+    non_retryable = False
 
     try:
         # Prepare directories
@@ -75,6 +95,10 @@ def run_test_on_device(device_uri, test_file, run_id, date_str, attempt, run_key
 
         if return_code != 0:
             error_message = f"Test process exited with code {return_code}"
+            non_retryable = detect_non_retryable_error(completed.stdout, completed.stderr)
+            stderr_tail = trim_error_text(completed.stderr)
+            if stderr_tail:
+                error_message = f"{error_message}. stderr: {stderr_tail}"
 
         if os.path.exists(log_file):
             simple_report(script_path, logpath=current_log_dir, output=report_file)
@@ -115,6 +139,7 @@ def run_test_on_device(device_uri, test_file, run_id, date_str, attempt, run_key
                 "error": error_message,
                 "duration_seconds": duration_seconds,
                 "timed_out": False,
+                "non_retryable": non_retryable,
             }
         )
 
@@ -237,6 +262,13 @@ def queue_retry_if_needed(result, test_queue):
     if result["status"] == "PASS":
         return
 
+    if result.get("non_retryable"):
+        print(
+            f"[{result['device_id']}] Retry skipped for {result['test_name']} "
+            "because failure is non-retryable."
+        )
+        return
+
     if result["attempt"] <= MAX_RETRIES:
         next_attempt = result["attempt"] + 1
         test_queue.append({"test_file": result["test_file"], "attempt": next_attempt})
@@ -265,6 +297,7 @@ def mark_remaining_as_failed(test_queue, results):
                 "error": "No available device to continue execution.",
                 "duration_seconds": 0,
                 "timed_out": False,
+                "non_retryable": True,
             }
         )
 
@@ -314,6 +347,7 @@ def run_all_tests():
                 "error": f"Timed out after {MAX_TEST_DURATION}s",
                 "duration_seconds": MAX_TEST_DURATION,
                 "timed_out": True,
+                "non_retryable": False,
             }
             results.append(timeout_result)
             queue_retry_if_needed(timeout_result, test_queue)
