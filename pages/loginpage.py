@@ -1,9 +1,15 @@
-import os
 from airtest.core.api import *
 from pages.basepage import *
-from configs.settings import PROJECT_ROOT
 
 class LoginPage(BasePage):
+    # Login screen timing controls
+    HOME_VIEW_WAIT_SECONDS = 3
+    AFTER_START_DELAY_SECONDS = 0.5
+    AFTER_AGE_PANEL_DELAY_SECONDS = 0.5
+    AFTER_GUEST_CONFIRM_DELAY_SECONDS = 1
+    AFTER_SKIP_PERSONAL_DELAY_SECONDS = 2
+    FINAL_STABILIZE_DELAY_SECONDS = 3
+
     def __init__(self):
         super().__init__()
 
@@ -14,7 +20,7 @@ class LoginPage(BasePage):
         self.wait_and_click(app_icon, "Click App Icon")
         
         # 2. sleep 3s, wait home_view
-        sleep(3)
+        sleep(self.HOME_VIEW_WAIT_SECONDS)
         wait(home_view)
         
         # 3. 
@@ -29,31 +35,31 @@ class LoginPage(BasePage):
             else:
                 self.wait_and_click(tabtostart_button, "Click Tab To Start")
 
-        sleep(0.5)
+        sleep(self.AFTER_START_DELAY_SECONDS)
 
         # 4. Check age_panel
         if exists(age_panel):
             touch(agree_button)
             touch(continue_button)
 
-        sleep(0.5)
+        sleep(self.AFTER_AGE_PANEL_DELAY_SECONDS)
         
         # 5. Guest button flow
         touch(guest_button)
         wait(guest_continue_confirm)
         touch(guest_button)
 
-        sleep(1)
+        sleep(self.AFTER_GUEST_CONFIRM_DELAY_SECONDS)
         
         # 6. Skip personal test
         self.wait_and_click(skip_personal_test, "Skip Personal Test")
 
-        sleep(2)
+        sleep(self.AFTER_SKIP_PERSONAL_DELAY_SECONDS)
         
         # 7. Skip chat
         self.wait_and_click(skip_chat, "Skip Chat")
 
-        sleep(3)
+        sleep(self.FINAL_STABILIZE_DELAY_SECONDS)
 
         # 8. Check home with tutorial
         if exists(home_with_tutorial):

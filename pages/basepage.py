@@ -1,6 +1,11 @@
 from airtest.core.api import *
 from airtest.core.api import Template
-from configs.settings import DEFAULT_THRESHOLD, TIMEOUT
+from configs.settings import (
+    DEFAULT_THRESHOLD,
+    TIMEOUT,
+    CLEAR_TEXT_KEYEVENT_COUNT,
+    CLEAR_INPUT_PRE_TYPE_DELAY_SECONDS,
+)
 
 app_icon = Template(r"pages/images/tpl1776328961459.png")
 home_view = Template(r"pages/images/tpl1776329195087.png")
@@ -42,9 +47,9 @@ class BasePage:
     def clear_and_input(self, template, text_content, msg=""):
         """Click field, clear existing text, then type new input"""
         self.wait_and_click(template)
-        sleep(0.5)
+        sleep(CLEAR_INPUT_PRE_TYPE_DELAY_SECONDS)
         # Android-specific clear via keyevent
-        for _ in range(15):
+        for _ in range(CLEAR_TEXT_KEYEVENT_COUNT):
             keyevent("KEYCODE_DEL")
         text(text_content, enter=True)
         if msg:

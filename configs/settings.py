@@ -4,9 +4,33 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Định dạng đúng: android://<adb_host>:<adb_server_port>/<device_serial>
 # Sử dụng 127.0.0.1:5037 (adb server cục bộ mặc định) để kết nối thiết bị qua wifi
-DEVICE_URI = "android://127.0.0.1:5037/10.20.21.185:46207"
+DEVICE_URIS = [
+    "android://127.0.0.1:5037/192.168.99.71:44087",
+    "android://127.0.0.1:5037/192.168.99.74:41885",  # Add other devices here
+]
+TEST_SCRIPTS = [
+    "tests/test_login.py",
+    "tests/test_login.py",
+    # "tests/test_registration.py",
+    # "tests/test_profile_update.py",
+]
+
+TEST_APP_PACKAGE = "com.netease.mhxy"
+
 LOG_DIR = os.path.join(PROJECT_ROOT, "logs")
 REPORT_DIR = os.path.join(PROJECT_ROOT, "reports")
 
 DEFAULT_THRESHOLD = 0.8
 TIMEOUT = 20
+
+# Scheduler and execution controls
+DEVICE_QUEUE_POLL_INTERVAL_SECONDS = 2
+MAX_TEST_DURATION = 900
+MAX_RETRIES = 2
+
+# App isolation between test scripts
+APP_RESTART_WAIT_SECONDS = 2
+
+# Shared UI interaction constants
+CLEAR_TEXT_KEYEVENT_COUNT = 15
+CLEAR_INPUT_PRE_TYPE_DELAY_SECONDS = 0.5
