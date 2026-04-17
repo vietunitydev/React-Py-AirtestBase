@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from 'react';
 /**
  * FileTree — panel trái: hiển thị cấu trúc thư mục core/
  */
-export default function FileTree({ onFileSelect, activeFile }) {
+export default function FileTree({ onFileSelect, activeFile, style }) {
   const [tree, setTree] = useState([]);
   const [expanded, setExpanded] = useState(new Set(['core']));
   const [loading, setLoading] = useState(true);
@@ -67,7 +67,7 @@ export default function FileTree({ onFileSelect, activeFile }) {
 
   if (loading) {
     return (
-      <div className="panel-sidebar">
+      <div className="panel-sidebar" style={style}>
         <div className="panel-header">Explorer</div>
         <div className="file-tree">
           <div className="tree-item loading" style={{ justifyContent: 'center' }}>
@@ -79,7 +79,7 @@ export default function FileTree({ onFileSelect, activeFile }) {
   }
 
   return (
-    <div className="panel-sidebar">
+    <div className="panel-sidebar" style={style}>
       <div className="panel-header">Explorer</div>
       <div className="file-tree">
         {tree.map((node) => renderNode(node))}

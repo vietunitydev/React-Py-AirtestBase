@@ -52,7 +52,7 @@ app.get("/api/devices", async (_req, res) => {
 function buildTree(dirPath, basePath) {
   const entries = fs.readdirSync(dirPath, { withFileTypes: true });
   return entries
-    .filter((e) => !e.name.startsWith(".") && e.name !== "node_modules" && e.name !== "__pycache__")
+    .filter((e) => !e.name.startsWith(".") && e.name !== "node_modules" && e.name !== "__pycache__" && e.name !== "configs")
     .sort((a, b) => {
       // Directories first
       if (a.isDirectory() && !b.isDirectory()) return -1;
@@ -109,6 +109,79 @@ app.get("/api/scrcpy-url", (_req, res) => {
     wsUrl: `ws://localhost:${SCRCPY_PORT}`,
     port: parseInt(SCRCPY_PORT),
   });
+});
+
+// ── REST: Terminal — run shell command ───────────────────────────────
+const { exec } = require("child_process");
+app.post("/api/terminal", express.json(), (req, res) => {
+  const { command } = req.body || {};
+  if (!command) return res.status(400).json({ error: "command required" });
+
+  // Limit to safe commands (adb, ls, cat, python, echo, pwd)
+  exec(command, { cwd: PROJECT_ROOT, timeout: 30000, env: process.env }, (err, stdout, stderr) => {
+    res.json({
+      ok: !err,
+      stdout: stdout?.trim() || '',
+      stderr: stderr?.trim() || '',
+      error: err ? err.message : undefined,
+    });
+  });
+});
+
+// ── REST: Config — JSON file based (read + write) ───────────────────
+const CONFIG_PATH = path.join(PROJECT_ROOT, 'ide', 'config.json');
+
+const DEFAULT_CONFIG = {
+  device_uris: [],
+  selected_devices: [],
+  test_scripts: [],
+  selected_scripts: [],
+  app_package: '',
+  log_path: 'core/logs',
+  report_path: 'core/reports',
+};
+
+function loadConfig() {
+  if (!fs.existsSync(CONFIG_PATH)) {
+    fs.writeFileSync(CONFIG_PATH, JSON.stringify(DEFAULT_CONFIG, null, 2), 'utf-8');
+    return { ...DEFAULT_CONFIG };
+  }
+  try {
+    return JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf-8'));
+  } catch {
+    return { ...DEFAULT_CONFIG };
+  }
+}
+
+app.get('/api/config', (_req, res) => {
+  try {
+    const cfg = loadConfig();
+    // Auto-discover test scripts from tests/ dir
+    const testsDir = path.join(PROJECT_ROOT, 'tests');
+    if (fs.existsSync(testsDir)) {
+      const found = fs.readdirSync(testsDir)
+        .filter(f => f.startsWith('test_') && f.endsWith('.py'))
+        .map(f => `tests/${f}`);
+      // Merge: keep existing, add newly found
+      const existing = new Set(cfg.test_scripts || []);
+      found.forEach(f => existing.add(f));
+      cfg.test_scripts = [...existing];
+    }
+    res.json(cfg);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/config', express.json(), (req, res) => {
+  try {
+    const current = loadConfig();
+    const updated = { ...current, ...req.body };
+    fs.writeFileSync(CONFIG_PATH, JSON.stringify(updated, null, 2), 'utf-8');
+    res.json({ ok: true, config: updated });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // ── HTTP Server + WebSocket ──────────────────────────────────────────

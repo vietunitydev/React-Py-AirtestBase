@@ -1,0 +1,9 @@
+{
+  "device_uris": [],
+  "selected_devices": [],
+  "test_scripts": [],
+  "selected_scripts": [],
+  "app_package": "",
+  "log_path": "core/logs",
+  "report_path": "core/reports"
+}

@@ -23,7 +23,7 @@ const PLAYER_OPTIONS = [
 // scrcpy server port on device (matches ws-scrcpy Constants.ts: SERVER_PORT = 8886)
 const SCRCPY_SERVER_PORT = 8886;
 
-export default function DeviceView() {
+export default function DeviceView({ style }) {
   const [devices, setDevices] = useState([]);
   const [selectedDevice, setSelectedDevice] = useState(null);
   const [scrcpyConfig, setScrcpyConfig] = useState(null);
@@ -120,7 +120,7 @@ export default function DeviceView() {
   const streamUrl = selectedDevice ? buildStreamUrl(selectedDevice.serial) : '';
 
   return (
-    <div className="panel-device">
+    <div className="panel-device" style={style}>
       <div className="panel-header">Device View</div>
 
       {/* Device list */}
