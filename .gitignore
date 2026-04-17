@@ -1,1 +1,26 @@
 .DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# Airtest & Automation Logs
+core/logs/
+core/reports/
+*.log
+
+# Node.js (IDE Server)
+ide/server/node_modules/
+ide/server/npm-debug.log*
+ide/server/yarn-debug.log*
+ide/server/yarn-error.log*
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.bak
+
