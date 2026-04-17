@@ -4,6 +4,7 @@ import TextEditor from './components/TextEditor';
 import DeviceView from './components/DeviceView';
 import TerminalView from './components/TerminalView';
 import ConfigOverlay from './components/ConfigOverlay';
+import ReportViewer from './components/ReportViewer';
 
 export default function App() {
   const [tabs, setTabs] = useState([]);
@@ -11,13 +12,18 @@ export default function App() {
   const [showTerminal, setShowTerminal] = useState(true);
   const [showSidebar, setShowSidebar] = useState(true);
   const [showConfig, setShowConfig] = useState(false);
-  const [openMenu, setOpenMenu] = useState(null); // 'file' | 'run' | 'window' | 'config'
+  const [openMenu, setOpenMenu] = useState(null);
+  const [mainView, setMainView] = useState('ide'); // 'ide' | 'report'
 
   // Resize states
   const [sidebarWidth, setSidebarWidth] = useState(250);
   const [deviceWidth, setDeviceWidth] = useState(320);
   const [terminalHeight, setTerminalHeight] = useState(200);
 
+  // Ref to terminal — for opening run-tests tab
+  const terminalRef = useRef(null);
+
+  // ── Resize ────────────────────────────────────────────────────────
   const startResize = (type) => (e) => {
     e.preventDefault();
     const startX = e.clientX;
@@ -28,14 +34,11 @@ export default function App() {
 
     const onMouseMove = (moveEvent) => {
       if (type === 'sidebar') {
-        const newWidth = Math.max(150, Math.min(600, startWidthSidebar + (moveEvent.clientX - startX)));
-        setSidebarWidth(newWidth);
+        setSidebarWidth(Math.max(150, Math.min(600, startWidthSidebar + (moveEvent.clientX - startX))));
       } else if (type === 'device') {
-        const newWidth = Math.max(200, Math.min(800, startWidthDevice - (moveEvent.clientX - startX)));
-        setDeviceWidth(newWidth);
+        setDeviceWidth(Math.max(200, Math.min(800, startWidthDevice - (moveEvent.clientX - startX))));
       } else if (type === 'terminal') {
-        const newHeight = Math.max(100, Math.min(600, startHeightTerminal - (moveEvent.clientY - startY)));
-        setTerminalHeight(newHeight);
+        setTerminalHeight(Math.max(100, Math.min(600, startHeightTerminal - (moveEvent.clientY - startY))));
       }
     };
 
@@ -48,7 +51,7 @@ export default function App() {
     document.addEventListener('mouseup', onMouseUp);
   };
 
-  /* ── Tab management ─────────────────────────────────────────── */
+  // ── Tab management ────────────────────────────────────────────────
   const handleFileSelect = useCallback((path, name) => {
     setTabs((prev) => {
       if (prev.some((t) => t.path === path)) return prev;
@@ -68,15 +71,29 @@ export default function App() {
     });
   }, [activeTab]);
 
-  /* ── Menu toggle ───────────────────────────────────────────── */
+  // ── Run Tests ────────────────────────────────────────────────────
+  const handleRunTests = useCallback(() => {
+    setShowTerminal(true);
+    setTimeout(() => {
+      terminalRef.current?.openRunTests('core/runner.py');
+    }, 80);
+    closeMenu();
+  }, []);
+
+  // ── Menu ──────────────────────────────────────────────────────────
   const toggleMenu = (name) => setOpenMenu((prev) => (prev === name ? null : name));
   const closeMenu = () => setOpenMenu(null);
 
   return (
     <div className="app" onClick={closeMenu}>
-      {/* ── Topbar ──────────────────────────────────────────── */}
+      {/* ── Topbar ───────────────────────────────────────────────── */}
       <div className="topbar">
-        <span className="topbar-title">⚡ AirtestBase IDE</span>
+        <span
+          className="topbar-title"
+          onClick={() => setMainView('ide')}
+          style={{ cursor: mainView === 'report' ? 'pointer' : 'default' }}
+          title={mainView === 'report' ? 'Back to IDE' : ''}
+        >⚡ AirtestBase IDE</span>
 
         <div className="topbar-menu">
           {/* FILE */}
@@ -96,8 +113,11 @@ export default function App() {
             <button className={openMenu === 'run' ? 'active' : ''}>Run</button>
             {openMenu === 'run' && (
               <div className="dropdown">
-                <div className="dropdown-item">▶ Run All Tests</div>
-                <div className="dropdown-item">⏹ Stop</div>
+                <div className="dropdown-item" onClick={handleRunTests}>
+                  ▶ Run All Tests
+                </div>
+                <div className="dropdown-seperator" />
+                <div className="dropdown-item" onClick={closeMenu}>⏹ Stop</div>
               </div>
             )}
           </div>
@@ -128,66 +148,99 @@ export default function App() {
               </div>
             )}
           </div>
+
+          {/* REPORT / LOG — inline menu button, right of Config */}
+          <div
+            className="menu-root"
+            onClick={(e) => {
+              e.stopPropagation();
+              setMainView((v) => (v === 'report' ? 'ide' : 'report'));
+              closeMenu();
+            }}
+          >
+            <button className={mainView === 'report' ? 'active' : ''}>
+              Report / Log
+            </button>
+          </div>
         </div>
 
         <div style={{ flex: 1 }} />
         <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>v1.0.0</div>
       </div>
 
-      {/* ── Main content ────────────────────────────────────── */}
-      <div className="main-content">
-        {/* Left: file tree */}
-        {showSidebar && (
-          <>
-            <FileTree 
-              onFileSelect={handleFileSelect} 
-              activeFile={activeTab} 
-              style={{ width: sidebarWidth, flexShrink: 0 }} 
-            />
-            <div className="resize-handle" onMouseDown={startResize('sidebar')} />
-          </>
-        )}
+      {/* ── Report View ───────────────────────────────────────────── */}
+      {mainView === 'report' && (
+        <div className="main-content">
+          <ReportViewer />
+        </div>
+      )}
 
-        {/* Center: editor + terminal stacked */}
-        <div className="center-column">
-          <TextEditor
-            tabs={tabs}
-            activeTab={activeTab}
-            onTabSelect={handleTabSelect}
-            onTabClose={handleTabClose}
-          />
-          {showTerminal && (
+      {/* ── IDE View ──────────────────────────────────────────────── */}
+      {mainView === 'ide' && (
+        <div className="main-content">
+          {/* Left: file tree */}
+          {showSidebar && (
             <>
-              <div 
-                className="resize-handle-v" 
-                style={{ height: '3px', cursor: 'row-resize', background: 'transparent', transition: 'background 0.15s', flexShrink: 0 }}
-                onMouseDown={startResize('terminal')} 
-                onMouseEnter={(e) => e.target.style.background = 'var(--accent)'}
-                onMouseLeave={(e) => e.target.style.background = 'transparent'}
+              <FileTree
+                onFileSelect={handleFileSelect}
+                activeFile={activeTab}
+                style={{ width: sidebarWidth, flexShrink: 0 }}
               />
-              <TerminalView style={{ height: terminalHeight, flexShrink: 0 }} />
+              <div className="resize-handle" onMouseDown={startResize('sidebar')} />
             </>
           )}
+
+          {/* Center: editor + terminal */}
+          <div className="center-column">
+            <TextEditor
+              tabs={tabs}
+              activeTab={activeTab}
+              onTabSelect={handleTabSelect}
+              onTabClose={handleTabClose}
+            />
+            {showTerminal && (
+              <>
+                <div
+                  className="resize-handle-v"
+                  style={{
+                    height: '4px', cursor: 'row-resize',
+                    background: 'transparent', transition: 'background 0.15s', flexShrink: 0,
+                  }}
+                  onMouseDown={startResize('terminal')}
+                  onMouseEnter={(e) => e.target.style.background = 'var(--accent)'}
+                  onMouseLeave={(e) => e.target.style.background = 'transparent'}
+                />
+                <TerminalView
+                  ref={terminalRef}
+                  style={{ height: terminalHeight, flexShrink: 0 }}
+                />
+              </>
+            )}
+          </div>
+
+          {/* Right: device */}
+          <div className="resize-handle" onMouseDown={startResize('device')} />
+          <DeviceView style={{ width: deviceWidth, flexShrink: 0 }} />
         </div>
+      )}
 
-        {/* Right: device view */}
-        <div className="resize-handle" onMouseDown={startResize('device')} />
-        <DeviceView style={{ width: deviceWidth, flexShrink: 0 }} />
-      </div>
-
-      {/* ── Status bar ──────────────────────────────────────── */}
+      {/* ── Status bar ────────────────────────────────────────────── */}
       <div className="status-bar">
         <div className="status-item">
           <span className="status-dot-sm online" /> IDE Server
         </div>
         <div className="status-item">
-          {tabs.length > 0 ? `${tabs.length} file(s) open` : 'No files open'}
+          {mainView === 'report'
+            ? '📊 Report Viewer'
+            : tabs.length > 0
+              ? `${tabs.length} file(s) open`
+              : 'No files open'}
         </div>
         <div style={{ flex: 1 }} />
         <div className="status-item">Python • AirtestBase</div>
       </div>
 
-      {/* ── Config overlay (movable) ───────────────────────── */}
+      {/* ── Config overlay ────────────────────────────────────────── */}
       {showConfig && <ConfigOverlay onClose={() => setShowConfig(false)} />}
     </div>
   );

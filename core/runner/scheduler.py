@@ -3,6 +3,8 @@ import datetime
 import logging
 import os
 import queue
+import re
+import subprocess
 import threading
 import time
 from collections import deque
@@ -14,6 +16,7 @@ from core.configs.settings import (
     MAX_TEST_DURATION,
     REPORT_DIR,
     TEST_SCRIPTS,
+    _extract_adb_target,
 )
 from core.runner.result_collector import mark_remaining_as_failed, queue_retry_if_needed
 from core.runner.reporter import build_summary_report
@@ -22,6 +25,37 @@ from core.runner.watchdog import watch_thread_timeout
 from core.runner.worker import run_test_on_device
 
 logger = logging.getLogger(__name__)
+
+_IP_PORT_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}:\d+$")
+
+
+def _adb_path() -> str:
+    """Return path to adb binary."""
+    import os, sys
+    adb = os.environ.get("ADB_PATH", "")
+    if not adb:
+        mac_adb = os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
+        adb = mac_adb if os.path.exists(mac_adb) else "adb"
+    return adb
+
+
+def adb_preflight(device_uris: list) -> None:
+    """Run 'adb connect IP:PORT' for wireless devices so ADB can reach them."""
+    adb = _adb_path()
+    for uri in device_uris:
+        target = _extract_adb_target(uri)  # e.g. 10.20.21.204:46731 or RFCTA13VXXT
+        if _IP_PORT_RE.match(target):
+            try:
+                result = subprocess.run(
+                    [adb, "connect", target],
+                    capture_output=True, text=True, timeout=10
+                )
+                output = (result.stdout + result.stderr).strip()
+                logger.info("[ADB] connect %s → %s", target, output)
+            except Exception as e:
+                logger.warning("[ADB] connect %s failed: %s", target, e)
+        else:
+            logger.info("[ADB] USB device %s — skipping connect.", target)
 
 
 def _ensure_root_dirs() -> None:
@@ -34,6 +68,8 @@ class TestScheduler:
 
     def run(self) -> None:
         _ensure_root_dirs()
+        # Reconnect WiFi-ADB devices before dispatching tests
+        adb_preflight(DEVICE_URIS)
         date_str = datetime.datetime.now().strftime("%Y-%m-%d")
         run_id = datetime.datetime.now().strftime("%H-%M-%S")
 

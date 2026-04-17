@@ -24,6 +24,11 @@ def detect_non_retryable_error(stdout: str, stderr: str) -> bool:
         "No activities found to run",
         "AIRTEST_DEVICE_URI is required",
         "ModuleNotFoundError",
+        # Device offline / not connected — retrying won't help
+        "DeviceConnectionError",
+        "device not ready",
+        "device offline",
+        "wait-for-device",
     ]
     return any(pattern in combined for pattern in non_retryable_patterns)
 
