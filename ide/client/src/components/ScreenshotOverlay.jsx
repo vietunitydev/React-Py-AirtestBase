@@ -43,15 +43,22 @@ export default function ScreenshotOverlay({
     };
   };
 
-  /** Scale img-local CSS px → native device px. Uses a fresh BoundingClientRect. */
+  /** Scale img-local CSS px → native device px. Uses a fresh BoundingClientRect.
+   *  Prefers naturalWidth/naturalHeight (actual pixels in the PNG file) over
+   *  the nativeWidth/nativeHeight props, which may not match if the server
+   *  screencap resolution differs from wm size output. */
   const toNative = useCallback((selection) => {
-    const r = imgRef.current?.getBoundingClientRect();
+    const r   = imgRef.current?.getBoundingClientRect();
+    const img = imgRef.current;
     if (!selection || !r || r.width === 0 || selection.w < 2 || selection.h < 2) return null;
+    // naturalWidth/Height = true pixel dimensions of the loaded PNG
+    const natW = (img?.naturalWidth  > 0 ? img.naturalWidth  : nativeWidth);
+    const natH = (img?.naturalHeight > 0 ? img.naturalHeight : nativeHeight);
     return {
-      x:      Math.round(selection.x * nativeWidth  / r.width),
-      y:      Math.round(selection.y * nativeHeight / r.height),
-      width:  Math.round(selection.w * nativeWidth  / r.width),
-      height: Math.round(selection.h * nativeHeight / r.height),
+      x:      Math.round(selection.x * natW / r.width),
+      y:      Math.round(selection.y * natH / r.height),
+      width:  Math.round(selection.w * natW / r.width),
+      height: Math.round(selection.h * natH / r.height),
     };
   }, [nativeWidth, nativeHeight]);
 
@@ -170,6 +177,7 @@ export default function ScreenshotOverlay({
             alt="Device screenshot"
             className="screenshot-img"
             draggable={false}
+            style={{ display: 'block', objectFit: 'fill' }}
           />
 
           {/* Selection box in image-local coords */}
