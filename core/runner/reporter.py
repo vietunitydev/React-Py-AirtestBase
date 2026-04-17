@@ -5,7 +5,7 @@ import logging
 import os
 from html import escape
 
-from configs.settings import REPORT_DIR
+from core.configs.settings import REPORT_DIR
 
 logger = logging.getLogger(__name__)
 

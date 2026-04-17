@@ -1,7 +1,7 @@
 """Watchdog: monitor worker thread và flag timeout vào timeout_queue."""
 import logging
 
-from configs.settings import MAX_TEST_DURATION
+from core.configs.settings import MAX_TEST_DURATION
 
 logger = logging.getLogger(__name__)
 

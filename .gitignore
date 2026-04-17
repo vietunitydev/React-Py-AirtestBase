@@ -18,9 +18,15 @@ ide/server/npm-debug.log*
 ide/server/yarn-debug.log*
 ide/server/yarn-error.log*
 
+# Node.js (IDE Client Frontend)
+ide/client/node_modules/
+ide/client/dist/
+
+# Third-party dependencies cloned by shell script
+ws-scrcpy/
+
 # Editor
 .vscode/
 .idea/
 *.swp
 *.bak
-

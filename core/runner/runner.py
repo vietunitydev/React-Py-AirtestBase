@@ -1,7 +1,7 @@
 """Entry point của runner package."""
 import logging
 
-from runner.scheduler import TestScheduler
+from core.runner.scheduler import TestScheduler
 
 logging.basicConfig(
     level=logging.INFO,

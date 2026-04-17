@@ -1,18 +1,15 @@
 {
-  "name": "ide-server",
+  "name": "airtest-ide-server",
   "version": "1.0.0",
-  "description": "IDE Server for AirtestBase - API and Socket support",
-  "main": "index.js",
+  "description": "Backend server for AirtestBase IDE — proxies ws-scrcpy and forwards ADB commands",
+  "main": "server.js",
   "scripts": {
-    "start": "node index.js",
-    "dev": "nodemon index.js"
+    "start": "node server.js",
+    "dev": "node server.js"
   },
   "dependencies": {
-    "cors": "^2.8.5",
-    "express": "^4.18.2",
-    "socket.io": "^4.7.2"
-  },
-  "devDependencies": {
-    "nodemon": "^3.0.1"
+    "express": "^4.21.0",
+    "ws": "^8.18.0",
+    "cors": "^2.8.5"
   }
 }
