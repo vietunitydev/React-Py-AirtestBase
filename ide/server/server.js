@@ -4,11 +4,11 @@
  * Responsibilities:
  *   1. REST API for device listing, file tree browsing, file read/write
  *   2. WebSocket endpoint for real-time ADB touch/swipe/key forwarding
- *   3. Spawn ws-scrcpy as child process and proxy to it
+ *   3. Proxy config for ws-scrcpy
  *
  * Ports:
  *   - IDE Server  : 3001 (this)
- *   - ws-scrcpy   : 8000 (spawned child process)
+ *   - ws-scrcpy   : 8000 (separate process)
  */
 const express = require("express");
 const cors = require("cors");
@@ -16,7 +16,6 @@ const http = require("http");
 const { WebSocketServer } = require("ws");
 const path = require("path");
 const fs = require("fs");
-const { spawn } = require("child_process");
 const adb = require("./adb-bridge");
 
 const PORT = process.env.IDE_PORT || 3001;
@@ -103,9 +102,13 @@ app.get("/api/file", (req, res) => {
   res.json({ path: filePath, content });
 });
 
-// ── REST: ws-scrcpy status ───────────────────────────────────────────
+// ── REST: ws-scrcpy config ──────────────────────────────────────────
 app.get("/api/scrcpy-url", (_req, res) => {
-  res.json({ url: `http://localhost:${SCRCPY_PORT}` });
+  res.json({
+    url: `http://localhost:${SCRCPY_PORT}`,
+    wsUrl: `ws://localhost:${SCRCPY_PORT}`,
+    port: parseInt(SCRCPY_PORT),
+  });
 });
 
 // ── HTTP Server + WebSocket ──────────────────────────────────────────
