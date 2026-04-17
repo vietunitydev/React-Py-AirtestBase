@@ -1,14 +1,26 @@
 {
   "selected_devices": [
-    "10.20.21.204:46731"
+    "10.20.21.204:46731",
+    "192.168.1.198:42015"
   ],
   "selected_scripts": [
     "core/tests/test_login.py"
   ],
-  "app_package": "",
+  "app_package": "nem.aiavatar.nemrecall",
   "log_path": "core/logs",
   "report_path": "core/reports",
+  "image_save_path": "core/pages/images",
   "test_scripts": [
     "core/tests/test_login.py"
+  ],
+  "pipelines": [
+    {
+      "id": "pipe_1776446246645",
+      "name": "Pipeline 1",
+      "scripts": [
+        "core/tests/test_login.py"
+      ],
+      "device": "192.168.1.198:42015"
+    }
   ]
 }

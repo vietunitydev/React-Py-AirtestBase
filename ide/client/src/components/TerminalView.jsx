@@ -174,18 +174,20 @@ const TerminalView = forwardRef(function TerminalView({ style }, ref) {
 
   // Expose method to parent (App.jsx) to open a runner tab
   useImperativeHandle(ref, () => ({
-    openRunTests(script = 'core/runner.py') {
-      const t = makeTab('▶ Tests', true);
+    openRunTests(script = 'core/runner.py', extraParams = '') {
+      const label = extraParams.includes('pipeline') ? '🔗 Pipeline' : '▶ Tests';
+      const t = makeTab(label, true);
       setTabs((prev) => [...prev, t]);
       setActiveId(t.id);
 
       // Start SSE after state update — defer slightly
-      setTimeout(() => startSSE(t.id, script), 50);
+      setTimeout(() => startSSE(t.id, script, extraParams), 50);
     },
   }));
 
-  const startSSE = (tabId, script) => {
-    const url = `/api/run-tests?script=${encodeURIComponent(script)}`;
+  const startSSE = (tabId, script, extraParams = '') => {
+    let url = `/api/run-tests?script=${encodeURIComponent(script)}`;
+    if (extraParams) url += `&${extraParams}`;
     const es = new EventSource(url);
 
     setTabs((prev) =>

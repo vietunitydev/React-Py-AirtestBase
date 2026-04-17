@@ -105,3 +105,36 @@ CLEAR_TEXT_KEYEVENT_COUNT = 15
 CLEAR_INPUT_PRE_TYPE_DELAY_SECONDS = 0.5
 
 
+# ---------------------------------------------------------------------------
+# Pipeline helpers — load from config.json on demand
+# ---------------------------------------------------------------------------
+def load_pipelines(pipeline_ids: list[str] | None = None) -> list[dict]:
+    """
+    Load pipeline definitions from ide/config.json.
+    Each pipeline: { id, name, scripts: [...paths], device: "serial" | "" }
+
+    If pipeline_ids is given, filters to only those IDs.
+    """
+    cfg = _load_ide_config()
+    all_pipes = cfg.get("pipelines") or []
+    if pipeline_ids:
+        return [p for p in all_pipes if p.get("id") in pipeline_ids]
+    return all_pipes
+
+
+def reload_config():
+    """Reload configuration from ide/config.json (call at runner start)."""
+    global _cfg, DEVICE_URIS, TEST_SCRIPTS, TEST_APP_PACKAGE, LOG_DIR, REPORT_DIR
+    _cfg = _load_ide_config()
+    _raw = _cfg.get("selected_devices") or ["android://127.0.0.1:5037/RFCTA13VXXT"]
+    DEVICE_URIS = [_to_airtest_uri(d) for d in _raw]
+    TEST_SCRIPTS = (
+        _cfg.get("selected_scripts")
+        or _cfg.get("test_scripts")
+        or ["core/tests/test_login.py"]
+    )
+    TEST_APP_PACKAGE = _cfg.get("app_package") or "com.aiavatar.nemrecall"
+    _log_rel = _cfg.get("log_path", "core/logs")
+    _rep_rel = _cfg.get("report_path", "core/reports")
+    LOG_DIR = os.path.join(PROJECT_ROOT, _log_rel)
+    REPORT_DIR = os.path.join(PROJECT_ROOT, _rep_rel)

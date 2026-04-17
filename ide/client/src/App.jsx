@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import FileTree from './components/FileTree';
 import TextEditor from './components/TextEditor';
 import DeviceView from './components/DeviceView';
@@ -14,6 +14,9 @@ export default function App() {
   const [showConfig, setShowConfig] = useState(false);
   const [openMenu, setOpenMenu] = useState(null);
   const [mainView, setMainView] = useState('ide'); // 'ide' | 'report'
+
+  // Pipeline run dialog
+  const [showPipelineDialog, setShowPipelineDialog] = useState(false);
 
   // Resize states
   const [sidebarWidth, setSidebarWidth] = useState(250);
@@ -80,6 +83,11 @@ export default function App() {
     closeMenu();
   }, []);
 
+  const handleRunPipeline = useCallback(() => {
+    setShowPipelineDialog(true);
+    closeMenu();
+  }, []);
+
   // ── Menu ──────────────────────────────────────────────────────────
   const toggleMenu = (name) => setOpenMenu((prev) => (prev === name ? null : name));
   const closeMenu = () => setOpenMenu(null);
@@ -116,6 +124,9 @@ export default function App() {
                 <div className="dropdown-item" onClick={handleRunTests}>
                   ▶ Run All Tests
                 </div>
+                <div className="dropdown-item" onClick={handleRunPipeline}>
+                  🔗 Run Pipeline
+                </div>
                 <div className="dropdown-seperator" />
                 <div className="dropdown-item" onClick={closeMenu}>⏹ Stop</div>
               </div>
@@ -149,7 +160,7 @@ export default function App() {
             )}
           </div>
 
-          {/* REPORT / LOG — inline menu button, right of Config */}
+          {/* REPORT / LOG */}
           <div
             className="menu-root"
             onClick={(e) => {
@@ -242,6 +253,96 @@ export default function App() {
 
       {/* ── Config overlay ────────────────────────────────────────── */}
       {showConfig && <ConfigOverlay onClose={() => setShowConfig(false)} />}
+
+      {/* ── Pipeline Run Dialog ───────────────────────────────────── */}
+      {showPipelineDialog && (
+        <PipelineRunDialog
+          onClose={() => setShowPipelineDialog(false)}
+          onRun={(pipelineIds) => {
+            setShowPipelineDialog(false);
+            setShowTerminal(true);
+            setTimeout(() => {
+              terminalRef.current?.openRunTests(
+                'core/runner.py',
+                `mode=pipeline&pipelines=${pipelineIds.join(',')}`
+              );
+            }, 80);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ────────────────────────────────────────────────────────────
+   Pipeline Run Dialog — select pipelines + device assignment
+──────────────────────────────────────────────────────────── */
+function PipelineRunDialog({ onClose, onRun }) {
+  const [config, setConfig] = useState(null);
+  const [selected, setSelected] = useState(new Set());
+  const [devices, setDevices] = useState([]);
+
+  useEffect(() => {
+    fetch('/api/config').then(r => r.json()).then(setConfig).catch(() => {});
+    fetch('/api/devices').then(r => r.json()).then(d => setDevices(d.devices || [])).catch(() => {});
+  }, []);
+
+  if (!config) return null;
+
+  const pipelines = config.pipelines || [];
+
+  const toggle = (id) => {
+    const next = new Set(selected);
+    next.has(id) ? next.delete(id) : next.add(id);
+    setSelected(next);
+  };
+
+  const handleSubmit = () => {
+    if (selected.size === 0) return;
+    onRun([...selected]);
+  };
+
+  return (
+    <div className="overlay-backdrop" onClick={onClose}>
+      <div className="pipeline-dialog" onClick={e => e.stopPropagation()}>
+        <div className="pipeline-dialog-title">🔗 Config Run Pipeline</div>
+
+        {pipelines.length === 0 ? (
+          <div className="config-empty" style={{ padding: 20 }}>
+            No pipelines configured. Go to Config → Pipelines to create one.
+          </div>
+        ) : (
+          <div className="pipeline-dialog-list">
+            {pipelines.map((pipe) => (
+              <div key={pipe.id} className="pipeline-dialog-row">
+                <input
+                  type="checkbox"
+                  checked={selected.has(pipe.id)}
+                  onChange={() => toggle(pipe.id)}
+                />
+                <span className="pipeline-dialog-name">{pipe.name}</span>
+                <span className="pipeline-dialog-info">
+                  {pipe.scripts.length} test(s)
+                </span>
+                <span className="pipeline-dialog-device">
+                  {pipe.device || 'Auto'}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="pipeline-dialog-actions">
+          <button className="pipeline-dialog-cancel" onClick={onClose}>Cancel</button>
+          <button
+            className="pipeline-dialog-submit"
+            onClick={handleSubmit}
+            disabled={selected.size === 0}
+          >
+            ▶ Submit ({selected.size})
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

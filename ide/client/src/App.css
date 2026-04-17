@@ -283,28 +283,72 @@ html, body, #root {
   flex-shrink: 0;
 }
 
-.device-selector {
-  padding: 10px 14px;
+/* ─── Device Control Row (device dropdown + player inline) ───────── */
+.device-control-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
 }
 
-.device-selector select {
-  width: 100%;
-  padding: 6px 10px;
+.device-select-dropdown {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 4px;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: 11px;
   font-family: var(--font-mono);
   outline: none;
   cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.device-select-dropdown:focus { border-color: var(--accent); }
+
+.player-select-dropdown {
+  width: 110px;
+  flex-shrink: 0;
+  padding: 5px 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  outline: none;
+  cursor: pointer;
+}
+.player-select-dropdown:focus { border-color: var(--accent); }
+
+.device-refresh-btn {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 13px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.device-refresh-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+/* ─── Device 2:1 Screen Area ─────────────────────────────────────── */
+.device-screen-2to1 {
+  width: 100%;
+  aspect-ratio: 1 / 2;        /* 2:1 width:height ratio (portrait phone) */
+  background: #000;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
-.device-selector select:focus {
-  border-color: var(--accent);
-}
+/* ─── Legacy (kept for compat) ───────────────────────────────────── */
+.device-selector { display: none; }
 
 .device-screen {
   flex: 1;
@@ -329,28 +373,24 @@ html, body, #root {
   max-height: 100%;
 }
 
-.device-frame iframe {
-  border: none;
-  width: 100%;
-  height: 100%;
-}
+.device-frame iframe { border: none; width: 100%; height: 100%; }
 
 .device-controls {
   display: flex;
-  gap: 8px;
-  padding: 10px 14px;
+  gap: 6px;
+  padding: 8px 10px;
   border-top: 1px solid var(--border);
   justify-content: center;
   flex-shrink: 0;
 }
 
 .device-controls button {
-  padding: 6px 14px;
+  padding: 5px 12px;
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 11px;
   font-family: var(--font-sans);
   cursor: pointer;
   transition: all 0.15s ease;
@@ -358,16 +398,8 @@ html, body, #root {
   align-items: center;
   gap: 4px;
 }
-
-.device-controls button:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-  border-color: var(--accent);
-}
-
-.device-controls button:active {
-  transform: scale(0.96);
-}
+.device-controls button:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--accent); }
+.device-controls button:active { transform: scale(0.96); }
 
 .device-placeholder {
   color: var(--text-muted);
@@ -377,20 +409,14 @@ html, body, #root {
   flex-direction: column;
   gap: 12px;
   align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
 }
+.device-placeholder .icon { font-size: 48px; opacity: 0.3; }
 
-.device-placeholder .icon {
-  font-size: 48px;
-  opacity: 0.3;
-}
-
-/* Device list cards */
-.device-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 14px;
-}
+/* Device list cards (legacy) */
+.device-list { display: flex; flex-direction: column; gap: 6px; padding: 8px 14px; }
 
 .device-card {
   display: flex;
@@ -403,44 +429,18 @@ html, body, #root {
   transition: all 0.15s ease;
   border: 1px solid transparent;
 }
+.device-card:hover { border-color: var(--accent); background: var(--bg-hover); }
+.device-card.selected { border-color: var(--accent); background: rgba(137, 180, 250, 0.08); }
+.device-card .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+.device-card .device-info { flex: 1; min-width: 0; }
+.device-card .device-serial { font-family: var(--font-mono); font-size: 11px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.device-card .device-res { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
 
-.device-card:hover {
-  border-color: var(--accent);
-  background: var(--bg-hover);
-}
 
-.device-card.selected {
-  border-color: var(--accent);
-  background: rgba(137, 180, 250, 0.08);
-}
 
-.device-card .status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--green);
-  flex-shrink: 0;
-}
 
-.device-card .device-info {
-  flex: 1;
-  min-width: 0;
-}
 
-.device-card .device-serial {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
-.device-card .device-res {
-  font-size: 10px;
-  color: var(--text-muted);
-  margin-top: 2px;
-}
 
 /* ─── Status bar ───────────────────────────────────────────────── */
 .status-bar {
@@ -1506,3 +1506,358 @@ html, body, #root {
   transition: transform 0.1s, border-color 0.1s;
 }
 .rv-thumb:hover { transform: scale(1.06); border-color: var(--accent); }
+
+/* ─── Screenshot Button ──────────────────────────────────────────── */
+.screenshot-btn {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 14px;
+  cursor: pointer;
+  margin-left: auto;
+  transition: all 0.15s;
+}
+.screenshot-btn:hover { background: var(--accent); color: var(--bg-tertiary); }
+.screenshot-btn:disabled { opacity: 0.5; cursor: wait; }
+
+/* ─── Screenshot Overlay ─────────────────────────────────────────── */
+.screenshot-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0,0,0,0.92);
+  display: flex;
+  flex-direction: column;
+}
+
+.screenshot-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: 13px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.screenshot-coords {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+  background: var(--bg-surface);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.screenshot-filename {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 4px 10px;
+  width: 180px;
+  outline: none;
+}
+.screenshot-filename:focus { border-color: var(--accent); }
+
+.screenshot-save-btn {
+  background: var(--accent);
+  color: var(--bg-tertiary);
+  border: none;
+  border-radius: 4px;
+  padding: 4px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.screenshot-save-btn:hover { opacity: 0.85; }
+.screenshot-save-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.screenshot-close-btn {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.screenshot-close-btn:hover { color: var(--red); border-color: var(--red); }
+
+.screenshot-canvas {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: crosshair;
+  user-select: none;
+  /* small padding so the image doesn't touch the edges */
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+/*
+  Wrapper shrink-wraps the image exactly.
+  position:relative makes it the origin for the absolute selection box.
+  DO NOT set width/height on wrapper — it must equal the img size exactly.
+*/
+.screenshot-img-wrapper {
+  position: relative;
+  display: inline-block;
+  font-size: 0;     /* kill whitespace nodes */
+  line-height: 0;
+}
+
+/*
+  Use viewport units (vw/vh) — NOT % — to constrain the image.
+  % would be relative to the inline-block wrapper (circular), vw/vh are absolute.
+  display:block eliminates the inline baseline gap below the img.
+*/
+.screenshot-img {
+  display: block;
+  max-width:  calc(100vw - 24px);
+  max-height: calc(100vh - 80px);   /* 80px ≈ toolbar + padding */
+  width:  auto;
+  height: auto;
+  pointer-events: none;
+  border-radius: 4px;
+  box-shadow: 0 4px 40px rgba(0, 0, 0, 0.6);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Selection: absolute inside wrapper = image-local coords → perfect alignment */
+.screenshot-selection {
+  position: absolute;
+  border: 2px dashed var(--accent);
+  background: rgba(137, 180, 250, 0.12);
+  pointer-events: none;
+  border-radius: 2px;
+  box-shadow: 0 0 0 3000px rgba(0, 0, 0, 0.45);
+}
+
+
+
+/* ─── Pipeline Cards (ConfigOverlay) ─────────────────────────────── */
+.pipeline-card {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.pipeline-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.pipeline-name {
+  flex: 1;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  outline: none;
+  font-family: var(--font-sans);
+}
+.pipeline-name:focus { border-color: var(--accent); background: var(--bg-tertiary); }
+
+.pipeline-device-select {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  padding: 3px 6px;
+  border-radius: 4px;
+  outline: none;
+  max-width: 180px;
+}
+
+.pipeline-remove {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.pipeline-remove:hover { color: var(--red); background: rgba(243,139,168,0.1); }
+
+.pipeline-scripts {
+  padding: 6px 12px;
+  min-height: 32px;
+}
+
+.pipeline-empty {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 8px 0;
+  text-align: center;
+}
+
+.pipeline-script-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(49,50,68,0.5);
+}
+.pipeline-script-row:last-child { border-bottom: none; }
+
+.pipeline-script-idx {
+  font-size: 11px;
+  color: var(--text-muted);
+  width: 20px;
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.pipeline-script-name {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+
+.pipeline-script-actions {
+  display: flex;
+  gap: 2px;
+}
+.pipeline-script-actions button {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.pipeline-script-actions button:hover { color: var(--accent); background: var(--bg-surface); }
+.pipeline-script-actions button:disabled { opacity: 0.3; cursor: default; }
+
+.pipeline-add {
+  padding: 6px 12px 10px;
+}
+.pipeline-add select {
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1px dashed var(--border);
+  color: var(--text-secondary);
+  font-size: 12px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  outline: none;
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+.pipeline-add select:hover { border-color: var(--accent); }
+
+/* ─── Pipeline Run Dialog ────────────────────────────────────────── */
+.pipeline-dialog {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  width: 480px;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 12px 48px rgba(0,0,0,0.5);
+}
+
+.pipeline-dialog-title {
+  padding: 14px 18px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border);
+}
+
+.pipeline-dialog-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+
+.pipeline-dialog-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+.pipeline-dialog-row:hover { background: var(--bg-surface); }
+
+.pipeline-dialog-name {
+  flex: 1;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.pipeline-dialog-info {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.pipeline-dialog-device {
+  font-size: 11px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  background: var(--bg-surface);
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+.pipeline-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+}
+
+.pipeline-dialog-cancel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  padding: 6px 16px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.pipeline-dialog-cancel:hover { color: var(--text-primary); }
+
+.pipeline-dialog-submit {
+  background: var(--accent);
+  color: var(--bg-tertiary);
+  border: none;
+  padding: 6px 18px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pipeline-dialog-submit:hover { opacity: 0.85; }
+.pipeline-dialog-submit:disabled { opacity: 0.4; cursor: not-allowed; }

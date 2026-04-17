@@ -1,17 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-
-/**
- * DeviceView — panel phải: nhúng ws-scrcpy stream trực tiếp vào React UI.
- *
- * ws-scrcpy URL format (hash-based routing):
- *   http://host:8000/#!action=stream&udid=SERIAL&player=broadway&ws=WS_PROXY_URL
- *
- * Trong đó WS_PROXY_URL = ws://host:8000/?action=proxy-adb&remote=tcp:8886&udid=SERIAL
- * (8886 = scrcpy server port trên device)
- *
- * Khi stream chạy, ws-scrcpy tự xử lý touch/swipe qua WebSocket.
- * Các nút hardware (Back/Home/Recent) dùng ADB bridge riêng.
- */
+import ScreenshotOverlay from './ScreenshotOverlay';
 
 const PLAYER_OPTIONS = [
   { value: 'broadway', label: 'Broadway.js' },
@@ -20,23 +8,46 @@ const PLAYER_OPTIONS = [
   { value: 'webcodecs', label: 'WebCodecs' },
 ];
 
-// scrcpy server port on device (matches ws-scrcpy Constants.ts: SERVER_PORT = 8886)
 const SCRCPY_SERVER_PORT = 8886;
 
 export default function DeviceView({ style }) {
   const [devices, setDevices] = useState([]);
-  const [selectedDevice, setSelectedDevice] = useState(null);
+  const [selectedSerial, setSelectedSerial] = useState('');
   const [scrcpyConfig, setScrcpyConfig] = useState(null);
   const [player, setPlayer] = useState('broadway');
-  const [wsStatus, setWsStatus] = useState('disconnected');
   const [iframeKey, setIframeKey] = useState(0);
   const wsRef = useRef(null);
+
+  // Screenshot state
+  const [screenshotData, setScreenshotData] = useState(null);
+  const [capturing, setCapturing] = useState(false);
+  const [imageSavePath, setImageSavePath] = useState('core/pages/images');
+
+  // Derived selected device object
+  const selectedDevice = devices.find(d => d.serial === selectedSerial) || null;
+
+  // Load image_save_path from config
+  useEffect(() => {
+    fetch('/api/config')
+      .then(r => r.json())
+      .then(data => { if (data.image_save_path) setImageSavePath(data.image_save_path); })
+      .catch(() => {});
+  }, []);
 
   // ── Fetch devices ─────────────────────────────────────────────────
   const refreshDevices = useCallback(() => {
     fetch('/api/devices')
-      .then((r) => r.json())
-      .then((data) => setDevices(data.devices || []))
+      .then(r => r.json())
+      .then(data => {
+        const list = data.devices || [];
+        setDevices(list);
+        // Auto-select first device if none selected
+        setSelectedSerial(prev => {
+          if (!prev && list.length > 0) return list[0].serial;
+          const still = list.find(d => d.serial === prev);
+          return still ? prev : (list[0]?.serial || '');
+        });
+      })
       .catch(() => setDevices([]));
   }, []);
 
@@ -49,150 +60,147 @@ export default function DeviceView({ style }) {
   // ── Fetch ws-scrcpy config ────────────────────────────────────────
   useEffect(() => {
     fetch('/api/scrcpy-url')
-      .then((r) => r.json())
-      .then((data) => setScrcpyConfig(data))
+      .then(r => r.json())
+      .then(data => setScrcpyConfig(data))
       .catch(() => {});
   }, []);
 
-  // ── ADB WebSocket (for hardware buttons) ──────────────────────────
+  // ── ADB WebSocket ──────────────────────────────────────────────────
   useEffect(() => {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${protocol}//${window.location.host}/ws/adb`;
-
     const connect = () => {
       const ws = new WebSocket(wsUrl);
-      ws.onopen = () => setWsStatus('connected');
-      ws.onclose = () => {
-        setWsStatus('disconnected');
-        setTimeout(connect, 3000);
-      };
-      ws.onerror = () => setWsStatus('error');
+      ws.onclose = () => setTimeout(connect, 3000);
       ws.onmessage = (evt) => {
-        try {
-          const msg = JSON.parse(evt.data);
-          if (!msg.ok) console.warn('[ADB]', msg.error);
-        } catch {}
+        try { const m = JSON.parse(evt.data); if (!m.ok) console.warn('[ADB]', m.error); } catch {}
       };
       wsRef.current = ws;
     };
-
     connect();
     return () => wsRef.current?.close();
   }, []);
 
-  const sendAdbCommand = (command) => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ ...command, serial: selectedDevice?.serial }));
-    }
+  const sendAdb = (cmd) => {
+    if (wsRef.current?.readyState === WebSocket.OPEN)
+      wsRef.current.send(JSON.stringify({ ...cmd, serial: selectedSerial }));
   };
 
-  // ── Build ws-scrcpy stream URL ────────────────────────────────────
+  // ── Stream URL ───────────────────────────────────────────────────
   const buildStreamUrl = (serial) => {
-    if (!scrcpyConfig) return '';
-
-    const { url: baseUrl, port: scrcpyPort } = scrcpyConfig;
+    if (!scrcpyConfig || !serial) return '';
+    const { url: baseUrl, port } = scrcpyConfig;
     const hostname = new URL(baseUrl).hostname;
-
-    // WebSocket proxy URL: ws://host:port/?action=proxy-adb&remote=tcp:8886&udid=SERIAL
-    const wsProxyUrl = `ws://${hostname}:${scrcpyPort}/?action=proxy-adb&remote=tcp:${SCRCPY_SERVER_PORT}&udid=${serial}`;
-
-    // Build hash params
-    const params = new URLSearchParams({
-      action: 'stream',
-      udid: serial,
-      player: player,
-      ws: wsProxyUrl,
-    });
-
+    const ws = `ws://${hostname}:${port}/?action=proxy-adb&remote=tcp:${SCRCPY_SERVER_PORT}&udid=${serial}`;
+    const params = new URLSearchParams({ action: 'stream', udid: serial, player, ws });
     return `${baseUrl}/#!${params.toString()}`;
   };
 
-  const handleSelectDevice = (device) => {
-    setSelectedDevice(device);
-    setIframeKey((k) => k + 1);
+  const handleDeviceChange = (e) => {
+    setSelectedSerial(e.target.value);
+    setIframeKey(k => k + 1);
   };
 
   const handlePlayerChange = (e) => {
     setPlayer(e.target.value);
-    setIframeKey((k) => k + 1);
+    setIframeKey(k => k + 1);
   };
 
-  const streamUrl = selectedDevice ? buildStreamUrl(selectedDevice.serial) : '';
+  // ── Screenshot ───────────────────────────────────────────────────
+  const handleScreenshot = async () => {
+    if (!selectedSerial) return;
+    setCapturing(true);
+    try {
+      const res = await fetch('/api/screenshot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ serial: selectedSerial }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setScreenshotData({
+          image: data.image,
+          w: selectedDevice?.width || 1080,
+          h: selectedDevice?.height || 2400,
+        });
+      } else {
+        alert(`Screenshot failed: ${data.error}`);
+      }
+    } catch (err) {
+      alert(`Screenshot error: ${err.message}`);
+    } finally {
+      setCapturing(false);
+    }
+  };
+
+  const streamUrl = buildStreamUrl(selectedSerial);
 
   return (
     <div className="panel-device" style={style}>
-      <div className="panel-header">Device View</div>
+      {/* ── Header ──────────────────────────────────────────────── */}
+      <div className="panel-header">
+        Device View
+        {selectedSerial && (
+          <button
+            className="screenshot-btn"
+            onClick={handleScreenshot}
+            disabled={capturing}
+            title="Capture screenshot & crop"
+          >
+            {capturing ? '⏳' : '📸'}
+          </button>
+        )}
+      </div>
 
-      {/* Device list */}
-      {devices.length > 0 ? (
-        <div className="device-list">
-          {devices.map((d) => (
-            <div
-              key={d.serial}
-              className={`device-card ${selectedDevice?.serial === d.serial ? 'selected' : ''}`}
-              onClick={() => handleSelectDevice(d)}
-            >
-              <div className="status-dot" />
-              <div className="device-info">
-                <div className="device-serial">{d.serial}</div>
-                <div className="device-res">
-                  {d.width && d.height ? `${d.width}×${d.height}` : 'ADB connected'}
-                </div>
-              </div>
-            </div>
+      {/* ── Device + Player row ──────────────────────────────────── */}
+      <div className="device-control-row">
+        <select
+          className="device-select-dropdown"
+          value={selectedSerial}
+          onChange={handleDeviceChange}
+        >
+          {devices.length === 0 ? (
+            <option value="">No devices</option>
+          ) : (
+            devices.map(d => (
+              <option key={d.serial} value={d.serial}>
+                {d.serial}{d.width && d.height ? ` (${d.width}×${d.height})` : ''}
+              </option>
+            ))
+          )}
+        </select>
+
+        <select
+          className="player-select-dropdown"
+          value={player}
+          onChange={handlePlayerChange}
+        >
+          {PLAYER_OPTIONS.map(p => (
+            <option key={p.value} value={p.value}>{p.label}</option>
           ))}
-        </div>
-      ) : (
-        <div style={{ padding: '12px 14px' }}>
-          <div className="device-card" style={{ cursor: 'default', opacity: 0.5 }}>
-            <div className="status-dot" style={{ background: 'var(--text-muted)' }} />
-            <div className="device-info">
-              <div className="device-serial" style={{ color: 'var(--text-muted)' }}>No devices connected</div>
-              <div className="device-res">Connect via USB or WiFi</div>
-            </div>
-          </div>
-        </div>
-      )}
+        </select>
 
-      {/* Player selector */}
-      {selectedDevice && scrcpyConfig && (
-        <div className="device-selector">
-          <select value={player} onChange={handlePlayerChange}>
-            {PLAYER_OPTIONS.map((p) => (
-              <option key={p.value} value={p.value}>{p.label}</option>
-            ))}
-          </select>
-        </div>
-      )}
+        <button className="device-refresh-btn" onClick={refreshDevices} title="Refresh devices">⟳</button>
+      </div>
 
-      {/* ws-scrcpy stream iframe — stream loads directly, no device tracker page */}
-      <div className="device-screen">
-        {selectedDevice && streamUrl ? (
-          <div className="device-frame" style={{ width: '100%', height: '100%' }}>
-            <iframe
-              key={iframeKey}
-              src={streamUrl}
-              title="Device Stream"
-              style={{ width: '100%', height: '100%', border: 'none' }}
-              allow="autoplay"
-            />
-          </div>
+      {/* ── Stream area (2:1 width:height ratio) ─────────────────── */}
+      <div className="device-screen-2to1">
+        {selectedSerial && streamUrl ? (
+          <iframe
+            key={iframeKey}
+            src={streamUrl}
+            title="Device Stream"
+            style={{ width: '100%', height: '100%', border: 'none' }}
+            allow="autoplay"
+          />
         ) : (
           <div className="device-placeholder fade-in">
             <div className="icon">📱</div>
             {scrcpyConfig ? (
-              <>
-                <div>Select a device</div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                  Choose from the list above to start streaming
-                </div>
-              </>
+              <div>Select a device above</div>
             ) : (
               <>
-                <div>ws-scrcpy not available</div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', maxWidth: 220, textAlign: 'center' }}>
-                  Start ws-scrcpy server first
-                </div>
+                <div>ws-scrcpy not running</div>
                 <div style={{ fontSize: 10, color: 'var(--peach)', fontFamily: 'var(--font-mono)' }}>
                   cd ws-scrcpy && npm start
                 </div>
@@ -202,22 +210,25 @@ export default function DeviceView({ style }) {
         )}
       </div>
 
-      {/* Hardware buttons */}
-      {selectedDevice && (
+      {/* ── ADB buttons ─────────────────────────────────────────── */}
+      {selectedSerial && (
         <div className="device-controls">
-          <button onClick={() => sendAdbCommand({ action: 'back' })} title="Back">
-            ◀ Back
-          </button>
-          <button onClick={() => sendAdbCommand({ action: 'home' })} title="Home">
-            ● Home
-          </button>
-          <button onClick={() => sendAdbCommand({ action: 'keyevent', keycode: 'KEYCODE_APP_SWITCH' })} title="Recent">
-            ▣ Recent
-          </button>
-          <button onClick={refreshDevices} title="Refresh">
-            ↻
-          </button>
+          <button onClick={() => sendAdb({ action: 'back' })}>◀ Back</button>
+          <button onClick={() => sendAdb({ action: 'home' })}>● Home</button>
+          <button onClick={() => sendAdb({ action: 'keyevent', keycode: 'KEYCODE_APP_SWITCH' })}>▣ Recent</button>
         </div>
+      )}
+
+      {/* ── Screenshot overlay ──────────────────────────────────── */}
+      {screenshotData && (
+        <ScreenshotOverlay
+          imageBase64={screenshotData.image}
+          nativeWidth={screenshotData.w}
+          nativeHeight={screenshotData.h}
+          savePath={imageSavePath}
+          onClose={() => setScreenshotData(null)}
+          onSaved={(data) => console.log('Saved:', data.path)}
+        />
       )}
     </div>
   );

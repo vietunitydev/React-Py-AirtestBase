@@ -28,7 +28,38 @@ const PROJECT_ROOT = path.resolve(__dirname, "../..");
 // ── Express App ──────────────────────────────────────────────────────
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: "10mb" }));
+app.use(express.json({ limit: "50mb" }));
+
+// ADB binary path — must be declared before any route that uses it
+const ADB = (() => {
+  const macPath = path.join(require("os").homedir(), "Library/Android/sdk/platform-tools/adb");
+  if (fs.existsSync(macPath)) return macPath;
+  return process.env.ADB_PATH || "adb";
+})();
+
+// Python binary — prefer the one that has PIL/airtest installed
+const PYTHON = (() => {
+  const { execSync } = require("child_process");
+  const candidates = [
+    process.env.PYTHON_PATH,
+    "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+    "/Library/Frameworks/Python.framework/Versions/3.12/bin/python3",
+    "/Library/Frameworks/Python.framework/Versions/Current/bin/python3",
+    "/usr/local/bin/python3",
+    "/opt/homebrew/bin/python3",
+    "python3",
+  ].filter(Boolean);
+
+  for (const py of candidates) {
+    try {
+      execSync(`"${py}" -c "from PIL import Image"`, { timeout: 3000, stdio: 'pipe' });
+      console.log(`[server] Python with PIL: ${py}`);
+      return py;
+    } catch (_) {}
+  }
+  console.warn("[server] WARNING: No Python with PIL found, falling back to python3");
+  return "python3";
+})();
 
 app.use("/reports", express.static(path.join(PROJECT_ROOT, "core", "reports")));
 
@@ -117,6 +148,95 @@ app.get("/api/devices", async (_req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+// ── REST: Screenshot — capture device screen via ADB ─────────────────
+app.post("/api/screenshot", async (req, res) => {
+  const { serial } = req.body;
+  if (!serial) return res.status(400).json({ error: "serial required" });
+
+  const os   = require("os");
+  const { execFile } = require("child_process");
+  const { promisify } = require("util");
+  const execFileAsync = promisify(execFile);
+  const adbBin = ADB || "adb";
+
+  // Temp file for pull-based screencap (avoids \r corruption on exec-out)
+  const tmpOut = path.join(os.tmpdir(), `.adb_screen_${Date.now()}.png`);
+
+  try {
+    // 1. Capture on device
+    await execFileAsync(adbBin, ["-s", serial, "shell", "screencap", "-p", "/sdcard/.tmp_screen.png"],
+      { timeout: 10000 });
+
+    // 2. Pull to local temp file
+    await execFileAsync(adbBin, ["-s", serial, "pull", "/sdcard/.tmp_screen.png", tmpOut],
+      { timeout: 15000, maxBuffer: 50 * 1024 * 1024 });
+
+    // 3. Read & validate PNG magic bytes
+    const pngBuf = fs.readFileSync(tmpOut);
+    const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47]); // \x89PNG
+    if (!pngBuf.slice(0, 4).equals(PNG_MAGIC)) {
+      throw new Error(`ADB returned invalid PNG data (first bytes: ${pngBuf.slice(0,4).toString('hex')})`);
+    }
+
+    // 4. Clean up device temp file (don't await — best-effort)
+    execFileAsync(adbBin, ["-s", serial, "shell", "rm", "/sdcard/.tmp_screen.png"]).catch(() => {});
+
+    res.json({ ok: true, image: pngBuf.toString("base64"), mimeType: "image/png" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  } finally {
+    // Clean up local temp file
+    try { fs.unlinkSync(tmpOut); } catch (_) {}
+  }
+});
+
+
+// ── REST: Crop image — use Python/Pillow to crop & save ────────────
+app.post("/api/crop-image", (req, res) => {
+  const { imageBase64, x, y, width, height, filename, savePath } = req.body;
+  if (!imageBase64 || width == null || height == null || !filename) {
+    return res.status(400).json({ error: "imageBase64, x, y, width, height, filename required" });
+  }
+
+  const targetDir = path.join(PROJECT_ROOT, savePath || "core/pages/images");
+  fs.mkdirSync(targetDir, { recursive: true });
+
+  const outFile = path.join(targetDir, filename.endsWith(".png") ? filename : `${filename}.png`);
+
+  // Write base64 PNG to temp input file (avoids shell injection via -c)
+  const tmpInput  = path.join(PROJECT_ROOT, ".tmp_screenshot.png");
+  const tmpScript = path.join(PROJECT_ROOT, ".tmp_crop.py");
+
+  fs.writeFileSync(tmpInput, Buffer.from(imageBase64, "base64"));
+
+  // Build a self-contained Python script file — no shell quoting issues
+  const inPath  = tmpInput.replace(/\\/g, "/");
+  const outPath = outFile.replace(/\\/g, "/");
+  const pyCode  = [
+    "from PIL import Image",
+    `img = Image.open(${JSON.stringify(inPath)})`,
+    `cropped = img.crop((${x}, ${y}, ${x + width}, ${y + height}))`,
+    `cropped.save(${JSON.stringify(outPath)})`,
+    `print('OK')`,
+  ].join("\n");
+
+  fs.writeFileSync(tmpScript, pyCode, "utf-8");
+
+  const { execFile } = require("child_process");
+  execFile(PYTHON, [tmpScript], { cwd: PROJECT_ROOT, timeout: 15000 }, (err, _stdout, stderr) => {
+    // Always clean up temp files
+    try { fs.unlinkSync(tmpInput);  } catch (_) {}
+    try { fs.unlinkSync(tmpScript); } catch (_) {}
+
+    if (err) {
+      return res.status(500).json({ error: (stderr || err.message).trim() });
+    }
+    // Return the relative path for the user
+    const relPath = path.relative(PROJECT_ROOT, outFile);
+    res.json({ ok: true, path: relPath, absolutePath: outFile });
+  });
 });
 
 // ── REST: File tree ──────────────────────────────────────────────────
@@ -244,6 +364,8 @@ app.post("/api/terminal", (req, res) => {
 // ── REST: Run Tests — SSE streaming ─────────────────────────────────
 app.get("/api/run-tests", (req, res) => {
   const script = req.query.script || "core/runner.py";
+  const mode = req.query.mode || "all";           // "all" | "pipeline"
+  const pipelines = req.query.pipelines || "";     // comma-separated pipeline IDs
 
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
@@ -262,11 +384,18 @@ app.get("/api/run-tests", (req, res) => {
     ? script
     : path.join(PROJECT_ROOT, script);
 
-  send("start", `▶ Running: python3 ${script}`);
+  // Build args
+  const args = [scriptAbs];
+  if (mode === "pipeline" && pipelines) {
+    args.push("--mode", "pipeline", "--pipelines", pipelines);
+  }
+
+  const modeLabel = mode === "pipeline" ? `Pipeline [${pipelines}]` : "All Tests";
+  send("start", `▶ Running: ${PYTHON} ${script} (${modeLabel})`);
   send("start", `   Working dir: ${PROJECT_ROOT}`);
   send("start", "─────────────────────────────────────────");
 
-  const child = spawn("python3", [scriptAbs], {
+  const child = spawn(PYTHON, args, {
     cwd: PROJECT_ROOT,
     env: { ...process.env, PYTHONUNBUFFERED: "1" },
   });
@@ -478,6 +607,8 @@ const DEFAULT_CONFIG = {
   app_package: "",
   log_path: "core/logs",
   report_path: "core/reports",
+  image_save_path: "core/pages/images",
+  pipelines: [],
 };
 
 function loadConfig() {

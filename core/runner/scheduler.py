@@ -17,6 +17,8 @@ from core.configs.settings import (
     REPORT_DIR,
     TEST_SCRIPTS,
     _extract_adb_target,
+    _to_airtest_uri,
+    load_pipelines,
 )
 from core.runner.result_collector import mark_remaining_as_failed, queue_retry_if_needed
 from core.runner.reporter import build_summary_report
@@ -214,3 +216,111 @@ class TestScheduler:
                 daemon=True,
             )
             watchdog.start()
+
+    # ------------------------------------------------------------------
+    # Pipeline mode: run grouped tests sequentially on assigned devices
+    # ------------------------------------------------------------------
+
+    def run_pipelines(self, pipeline_ids: list[str]) -> None:
+        """
+        Pipeline mode: each pipeline has an ordered list of scripts and a
+        specific device.  All scripts in a pipeline run sequentially on that
+        ONE device (no random assignment).  Multiple pipelines can run in
+        parallel on different devices.
+        """
+        _ensure_root_dirs()
+        pipes = load_pipelines(pipeline_ids)
+        if not pipes:
+            logger.error("No matching pipelines found for IDs: %s", pipeline_ids)
+            return
+
+        date_str = datetime.datetime.now().strftime("%Y-%m-%d")
+        run_id = datetime.datetime.now().strftime("%H-%M-%S")
+
+        logger.info(
+            "Pipeline run started: %s | pipelines=%d",
+            run_id, len(pipes),
+        )
+
+        all_results: list = []
+        pipeline_threads: list[threading.Thread] = []
+
+        for pipe in pipes:
+            t = threading.Thread(
+                target=self._run_single_pipeline,
+                args=(pipe, date_str, run_id, all_results),
+                daemon=True,
+            )
+            pipeline_threads.append(t)
+            t.start()
+
+        # Wait for all pipeline threads to finish
+        for t in pipeline_threads:
+            t.join()
+
+        summary_file = build_summary_report(all_results, date_str, run_id)
+        logger.info("Pipeline run completed: %s", run_id)
+        logger.info("Summary report: %s", summary_file)
+
+    def _run_single_pipeline(
+        self, pipe: dict, date_str: str, run_id: str, all_results: list
+    ) -> None:
+        """Run all scripts in one pipeline sequentially on the assigned device."""
+        pipe_name = pipe.get("name", pipe.get("id", "?"))
+        device_raw = pipe.get("device", "")
+        scripts = pipe.get("scripts", [])
+
+        if not scripts:
+            logger.warning("[Pipeline %s] No scripts — skipping.", pipe_name)
+            return
+
+        # Resolve device URI
+        if device_raw:
+            device_uri = _to_airtest_uri(device_raw)
+        elif DEVICE_URIS:
+            device_uri = DEVICE_URIS[0]
+            logger.info("[Pipeline %s] No device assigned, using first available: %s", pipe_name, device_uri)
+        else:
+            logger.error("[Pipeline %s] No devices available.", pipe_name)
+            return
+
+        # Ensure ADB connectivity for this device
+        adb_preflight([device_uri])
+
+        logger.info(
+            "[Pipeline %s] Starting %d tests on %s",
+            pipe_name, len(scripts), device_uri,
+        )
+
+        result_queue_local: queue.Queue = queue.Queue()
+
+        for idx, script in enumerate(scripts, 1):
+            attempt = 1
+            run_key = build_run_key(device_uri, script, attempt)
+            test_name = test_name_from_file(script)
+            device_id = device_id_from_uri(device_uri)
+
+            logger.info(
+                "[Pipeline %s] (%d/%d) Running: %s",
+                pipe_name, idx, len(scripts), test_name,
+            )
+
+            # Run synchronously (block this thread for each script)
+            run_test_on_device(
+                device_uri, script, run_id, date_str, attempt, run_key, result_queue_local
+            )
+
+            # Collect result
+            while not result_queue_local.empty():
+                result = result_queue_local.get()
+                result["pipeline"] = pipe_name
+                all_results.append(result)
+
+                if result.get("status") != "PASS":
+                    logger.warning(
+                        "[Pipeline %s] %s FAILED — stopping pipeline.",
+                        pipe_name, test_name,
+                    )
+                    return  # Stop this pipeline on first failure
+
+        logger.info("[Pipeline %s] All %d tests passed.", pipe_name, len(scripts))
