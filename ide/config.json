@@ -1,9 +1,14 @@
 {
-  "device_uris": [],
-  "selected_devices": [],
-  "test_scripts": [],
-  "selected_scripts": [],
+  "selected_devices": [
+    "10.20.21.204:46731"
+  ],
+  "selected_scripts": [
+    "core/tests/test_login.py"
+  ],
   "app_package": "",
   "log_path": "core/logs",
-  "report_path": "core/reports"
+  "report_path": "core/reports",
+  "test_scripts": [
+    "core/tests/test_login.py"
+  ]
 }

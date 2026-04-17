@@ -135,70 +135,89 @@ export default function ConfigOverlay({ onClose }) {
 }
 
 /* ────────────────────────────────────────────────────────────
-   Devices URI — add/remove/enable/disable
+   Devices URI — live from adb devices, config = selection only
 ──────────────────────────────────────────────────────────── */
 function DevicesSection({ config, onSave }) {
-  const [newUri, setNewUri] = useState('');
-  const uris = config.device_uris || [];
-  const selected = new Set(config.selected_devices || uris);
+  const [devices, setDevices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const selected = new Set(config.selected_devices || []);
 
-  const toggle = (uri) => {
+  // Load live device list from adb devices
+  const refresh = () => {
+    setLoading(true);
+    setError('');
+    fetch('/api/devices')
+      .then(r => r.json())
+      .then(data => {
+        setDevices(data.devices || []);
+        setLoading(false);
+      })
+      .catch(() => {
+        setError('Cannot connect to ADB');
+        setLoading(false);
+      });
+  };
+
+  useEffect(() => { refresh(); }, []);
+
+  const toggle = (serial) => {
     const next = new Set(selected);
-    next.has(uri) ? next.delete(uri) : next.add(uri);
+    next.has(serial) ? next.delete(serial) : next.add(serial);
     onSave({ selected_devices: [...next] });
   };
 
-  const addUri = () => {
-    const trim = newUri.trim();
-    if (!trim || uris.includes(trim)) return;
-    const next = [...uris, trim];
-    onSave({ device_uris: next, selected_devices: [...new Set([...selected, trim])] });
-    setNewUri('');
-  };
-
-  const removeUri = (uri) => {
-    const nextUris = uris.filter((u) => u !== uri);
-    const nextSel = [...selected].filter((u) => u !== uri);
-    onSave({ device_uris: nextUris, selected_devices: nextSel });
+  const toggleAll = (val) => {
+    onSave({ selected_devices: val ? devices.map(d => d.serial) : [] });
   };
 
   return (
     <div className="config-section">
       <div className="config-section-title">
-        Devices URI
+        Devices
         <span>Select which devices to use for automation</span>
       </div>
 
-      {/* Add new URI */}
-      <div className="config-add-row">
-        <input
-          className="config-text-input"
-          style={{ flex: 1 }}
-          placeholder="android://127.0.0.1:5037/SERIAL?cap_method=javacap"
-          value={newUri}
-          onChange={(e) => setNewUri(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && addUri()}
-        />
-        <button className="config-btn-add" onClick={addUri}>+ Add</button>
+      <div className="config-toolbar" style={{ marginBottom: 12 }}>
+        <button onClick={() => toggleAll(true)}>Select All</button>
+        <button onClick={() => toggleAll(false)}>Deselect All</button>
+        <button onClick={refresh} style={{ marginLeft: 'auto' }}>⟳ Refresh</button>
       </div>
 
-      {uris.length === 0 ? (
-        <div className="config-empty">No devices yet. Add a URI above.</div>
-      ) : (
+      {loading && <div className="config-empty">Loading devices from ADB…</div>}
+      {error && <div className="config-empty" style={{ color: 'var(--red)' }}>{error}</div>}
+
+      {!loading && !error && devices.length === 0 && (
+        <div className="config-empty">
+          No devices detected. Connect a device and click ⟳ Refresh.
+        </div>
+      )}
+
+      {!loading && devices.length > 0 && (
         <div className="config-uri-list">
-          {uris.map((uri) => (
-            <div key={uri} className="config-uri-row">
+          {devices.map((d) => (
+            <div key={d.serial} className="config-uri-row">
               <input
                 type="checkbox"
-                checked={selected.has(uri)}
-                onChange={() => toggle(uri)}
+                checked={selected.has(d.serial)}
+                onChange={() => toggle(d.serial)}
               />
-              <span className="config-uri-text">{uri}</span>
-              <button className="config-btn-remove" onClick={() => removeUri(uri)}>✕</button>
+              <div style={{ flex: 1 }}>
+                <div className="config-uri-text">{d.serial}</div>
+                {d.width && d.height && (
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 1 }}>
+                    {d.width}×{d.height} px • {d.status}
+                  </div>
+                )}
+              </div>
             </div>
           ))}
         </div>
       )}
+
+      <div style={{ marginTop: 10, fontSize: 11, color: 'var(--text-muted)' }}>
+        {selected.size} device(s) selected for automation
+      </div>
     </div>
   );
 }

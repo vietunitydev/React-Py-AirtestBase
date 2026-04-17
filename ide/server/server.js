@@ -132,10 +132,8 @@ app.post("/api/terminal", express.json(), (req, res) => {
 const CONFIG_PATH = path.join(PROJECT_ROOT, 'ide', 'config.json');
 
 const DEFAULT_CONFIG = {
-  device_uris: [],
-  selected_devices: [],
-  test_scripts: [],
-  selected_scripts: [],
+  selected_devices: [],   // serials selected to run automation
+  selected_scripts: [],   // scripts selected to run
   app_package: '',
   log_path: 'core/logs',
   report_path: 'core/reports',
@@ -156,17 +154,20 @@ function loadConfig() {
 app.get('/api/config', (_req, res) => {
   try {
     const cfg = loadConfig();
-    // Auto-discover test scripts from tests/ dir
-    const testsDir = path.join(PROJECT_ROOT, 'tests');
+
+    // Auto-discover test scripts from core/tests/
+    const testsDir = path.join(PROJECT_ROOT, 'core', 'tests');
     if (fs.existsSync(testsDir)) {
       const found = fs.readdirSync(testsDir)
-        .filter(f => f.startsWith('test_') && f.endsWith('.py'))
-        .map(f => `tests/${f}`);
-      // Merge: keep existing, add newly found
-      const existing = new Set(cfg.test_scripts || []);
-      found.forEach(f => existing.add(f));
-      cfg.test_scripts = [...existing];
+        .filter(f => f.endsWith('.py') && f !== '__init__.py')
+        .sort()
+        .map(f => `core/tests/${f}`);
+      // Always reflect current disk state (no merge of stale entries)
+      cfg.test_scripts = found;
+    } else {
+      cfg.test_scripts = [];
     }
+
     res.json(cfg);
   } catch (err) {
     res.status(500).json({ error: err.message });
