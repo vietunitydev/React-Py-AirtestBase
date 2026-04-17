@@ -1,8 +1,14 @@
 import os
 import datetime
+import sys
+
+# Add project root to path for core.* imports
+ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
 
 from airtest.core.api import connect_device, snapshot
-from configs.settings import PROJECT_ROOT, DEVICE_URIS
+from core.configs.settings import PROJECT_ROOT, DEVICE_URIS
 
 
 def _get_snapshot_folder() -> str:

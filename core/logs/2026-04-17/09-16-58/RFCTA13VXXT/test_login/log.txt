@@ -1,0 +1,4 @@
+{"tag": "function", "depth": 1, "time": 1776392279.014227, "data": {"name": "connect_device", "call_args": {"uri": "android://127.0.0.1:5037/RFCTA13VXXT", "device": "RFCTA13VXXT"}, "start_time": 1776392278.78213, "ret": "<Android 'RFCTA13VXXT'>", "end_time": 1776392279.014195}}
+{"tag": "function", "depth": 1, "time": 1776392279.158237, "data": {"name": "stop_app", "call_args": {"package": "com.aiavatar.nemrecall", "device": "RFCTA13VXXT"}, "start_time": 1776392279.0143669, "ret": null, "end_time": 1776392279.158151}}
+{"tag": "function", "depth": 1, "time": 1776392281.163927, "data": {"name": "sleep", "call_args": {"secs": 2, "device": "RFCTA13VXXT"}, "start_time": 1776392279.158359, "ret": null, "end_time": 1776392281.1637561}}
+{"tag": "function", "depth": 1, "time": 1776392281.7688901, "data": {"name": "start_app", "call_args": {"package": "com.aiavatar.nemrecall", "activity": null, "device": "RFCTA13VXXT"}, "start_time": 1776392281.164421}}

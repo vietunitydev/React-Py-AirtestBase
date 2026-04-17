@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Airtest Summary - 10-04-47</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 24px; }
+    h1, h2 { margin-bottom: 8px; }
+    table { border-collapse: collapse; width: 100%; margin-bottom: 24px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    th { background: #f5f5f5; }
+    tr:nth-child(even) { background: #fafafa; }
+  </style>
+</head>
+<body>
+  <h1>Run Summary</h1>
+  <p>Date: 2026-04-17 | Run ID: 10-04-47</p>
+  <h2>Final Status Per Test</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Test</th>
+        <th>Device</th>
+        <th>Attempt</th>
+        <th>Status</th>
+        <th>Error</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>test_login</td><td>RFCTA13VXXT</td><td>3</td><td>FAIL</td><td>Test process exited with code 1. stderr: ore/cv.py&quot;, line 154, in match_in
+    match_result = self._cv_match(screen)
+                   ^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/airtest/utils/logwraper.py&quot;, line 139, in wrapper
+    res = f(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^
+  File &quot;/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/airtest/core/cv.py&quot;, line 169, in _cv_match
+    ori_image = self._imread()
+                ^^^^^^^^^^^^^^
+  File &quot;/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/airtest/core/cv.py&quot;, line 202, in _imread
+    return aircv.imread(self.filepath)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/airtest/aircv/aircv.py&quot;, line 15, in imread
+    raise FileNotExistError(&quot;File not exist: %s&quot; % filename)
+airtest.aircv.error.FileNotExistError: File not exist: pages/images/tpl1776329195087.png
+[10:05:12][DEBUG]&lt;airtest.core.android.adb&gt; /Users/sakai/Library/Android/sdk/platform-tools/adb -P 5037 -s RFCTA13VXXT forward --remove tcp:49408
+[10:05:12][DEBUG]&lt;airtest.utils.nbsp&gt; [javacap_sever]b&#x27;&#x27;</td></tr>
+    </tbody>
+  </table>
+  <h2>All Attempts</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Device</th>
+        <th>Test</th>
+        <th>Attempt</th>
+        <th>Status</th>
+        <th>Return Code</th>
+        <th>Duration (s)</th>
+        <th>Error</th>
+        <th>Report</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>RFCTA13VXXT</td><td>test_login</td><td>1</td><td>FAIL</td><td>1</td><td>8.73</td><td>Test process exited with code 1. stderr: ore/cv.py&quot;, line 154, in match_in
+    match_result = self._cv_match(screen)
+                   ^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/airtest/utils/logwraper.py&quot;, line 139, in wrapper
+    res = f(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^
+  File &quot;/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/airtest/core/cv.py&quot;, line 169, in _cv_match
+    ori_image = self._imread()
+                ^^^^^^^^^^^^^^
+  File &quot;/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/airtest/core/cv.py&quot;, line 202, in _imread
+    return aircv.imread(self.filepath)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/airtest/aircv/aircv.py&quot;, line 15, in imread
+    raise FileNotExistError(&quot;File not exist: %s&quot; % filename)
+airtest.aircv.error.FileNotExistError: File not exist: pages/images/tpl1776329195087.png
+[10:04:56][DEBUG]&lt;airtest.core.android.adb&gt; /Users/sakai/Library/Android/sdk/platform-tools/adb -P 5037 -s RFCTA13VXXT forward --remove tcp:46514
+[10:04:56][DEBUG]&lt;airtest.utils.nbsp&gt; [javacap_sever]b&#x27;&#x27;</td><td><a href="RFCTA13VXXT/test_login.html">Open report</a></td></tr><tr><td>RFCTA13VXXT</td><td>test_login</td><td>2</td><td>FAIL</td><td>1</td><td>7.35</td><td>Test process exited with code 1. stderr: ore/cv.py&quot;, line 154, in match_in
+    match_result = self._cv_match(screen)
+                   ^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/airtest/utils/logwraper.py&quot;, line 139, in wrapper
+    res = f(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^
+  File &quot;/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/airtest/core/cv.py&quot;, line 169, in _cv_match
+    ori_image = self._imread()
+                ^^^^^^^^^^^^^^
+  File &quot;/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/airtest/core/cv.py&quot;, line 202, in _imread
+    return aircv.imread(self.filepath)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/airtest/aircv/aircv.py&quot;, line 15, in imread
+    raise FileNotExistError(&quot;File not exist: %s&quot; % filename)
+airtest.aircv.error.FileNotExistError: File not exist: pages/images/tpl1776329195087.png
+[10:05:04][DEBUG]&lt;airtest.core.android.adb&gt; /Users/sakai/Library/Android/sdk/platform-tools/adb -P 5037 -s RFCTA13VXXT forward --remove tcp:46049
+[10:05:04][DEBUG]&lt;airtest.utils.nbsp&gt; [javacap_sever]b&#x27;&#x27;</td><td><a href="RFCTA13VXXT/test_login.html">Open report</a></td></tr><tr><td>RFCTA13VXXT</td><td>test_login</td><td>3</td><td>FAIL</td><td>1</td><td>7.36</td><td>Test process exited with code 1. stderr: ore/cv.py&quot;, line 154, in match_in
+    match_result = self._cv_match(screen)
+                   ^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/airtest/utils/logwraper.py&quot;, line 139, in wrapper
+    res = f(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^
+  File &quot;/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/airtest/core/cv.py&quot;, line 169, in _cv_match
+    ori_image = self._imread()
+                ^^^^^^^^^^^^^^
+  File &quot;/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/airtest/core/cv.py&quot;, line 202, in _imread
+    return aircv.imread(self.filepath)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/airtest/aircv/aircv.py&quot;, line 15, in imread
+    raise FileNotExistError(&quot;File not exist: %s&quot; % filename)
+airtest.aircv.error.FileNotExistError: File not exist: pages/images/tpl1776329195087.png
+[10:05:12][DEBUG]&lt;airtest.core.android.adb&gt; /Users/sakai/Library/Android/sdk/platform-tools/adb -P 5037 -s RFCTA13VXXT forward --remove tcp:49408
+[10:05:12][DEBUG]&lt;airtest.utils.nbsp&gt; [javacap_sever]b&#x27;&#x27;</td><td><a href="RFCTA13VXXT/test_login.html">Open report</a></td></tr>
+    </tbody>
+  </table>
+</body>
+</html>
