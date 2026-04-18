@@ -72,6 +72,7 @@ export default function ReportViewer() {
 
   useEffect(() => { if (mode === 'report') fetchReports(); }, [mode]);
   useEffect(() => { if (mode === 'log') fetchLogs(); }, [mode]);
+  
   // When selectedRun changes, auto-load summary HTML
   useEffect(() => {
     if (!selectedRun?.summaryPath) { setReportHtml(''); return; }
@@ -79,6 +80,39 @@ export default function ReportViewer() {
     fetchReportHtml(selectedRun.summaryPath);
   }, [selectedRun, fetchReportHtml]);
 
+  // Handle postMessage from iframe clicks (test_login.html)
+  useEffect(() => {
+    const handler = (e) => {
+      if (e.data?.type !== 'report-navigate') return;
+      try {
+        const url = new URL(e.data.href);
+        let relPath = url.pathname;
+        if (relPath.startsWith('/')) relPath = relPath.slice(1);
+        
+        // Ensure path starts with 'core/'
+        if (relPath.startsWith('reports/')) {
+          relPath = 'core/' + relPath;
+        }
+
+        const parts = relPath.split('/');
+        
+        // Update tab styling based on which file was clicked
+        if (relPath.endsWith('summary.html')) {
+          setReportHtmlTab('summary');
+        } else if (parts.length >= 2) {
+          const deviceName = parts[parts.length - 2];
+          const testName = parts[parts.length - 1];
+          setReportHtmlTab(deviceName + '/' + testName);
+        } else {
+          setReportHtmlTab('other');
+        }
+        
+        fetchReportHtml(relPath);
+      } catch {}
+    };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, [fetchReportHtml]);
 
   // Load log content when device selected
   useEffect(() => {
@@ -230,6 +264,14 @@ export default function ReportViewer() {
                       className={`rv-tab-btn ${reportHtmlTab === 'summary' ? 'active' : ''}`}
                       onClick={() => { setReportHtmlTab('summary'); fetchReportHtml(selectedRun.summaryPath); }}
                     >summary.html</button>
+                  )}
+                  
+                  {/* Back button if deep linked */}
+                  {reportHtmlTab !== 'summary' && selectedRun.summaryPath && (
+                    <button className="rv-tab-btn" 
+                      onClick={() => { setReportHtmlTab('summary'); fetchReportHtml(selectedRun.summaryPath); }}>
+                      ← Back to Summary
+                    </button>
                   )}
 
                   {/* Tab: per-device HTML */}

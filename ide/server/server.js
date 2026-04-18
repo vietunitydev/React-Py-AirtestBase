@@ -76,7 +76,8 @@ function serveReportHtml(html, baseHref) {
     var href = a.getAttribute('href');
     if (href && !href.startsWith('http') && !href.startsWith('#') && href.endsWith('.html')) {
       e.preventDefault();
-      window.open(a.href, '_blank');
+      // Gửi message lên parent (ReportViewer) thay vì navigate/tab mới
+      window.parent.postMessage({ type: 'report-navigate', href: a.href }, '*');
     }
   }, true);
   </script>`;
