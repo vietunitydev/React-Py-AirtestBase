@@ -6,7 +6,7 @@
   "selected_scripts": [
     "core/tests/test_login.py"
   ],
-  "app_package": "nem.aiavatar.nemrecall",
+  "app_package": "com.aiavatar.nemrecall",
   "log_path": "core/logs",
   "report_path": "core/reports",
   "image_save_path": "core/pages/images",

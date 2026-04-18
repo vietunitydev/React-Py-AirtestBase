@@ -147,6 +147,18 @@ function useCMEditor(container, { content, onChangeRef, onSaveRef, onCursorRef }
     });
   }, [content]);
 
+  // Block Ctrl/Meta+wheel browser zoom inside the editor area.
+  // Must be non-passive (React wheel events are passive by default).
+  useEffect(() => {
+    const el = container;
+    if (!el) return;
+    const handler = (e) => {
+      if (e.ctrlKey || e.metaKey) e.preventDefault();
+    };
+    el.addEventListener('wheel', handler, { passive: false });
+    return () => el.removeEventListener('wheel', handler);
+  }, [container]);
+
   return viewRef;
 }
 
@@ -161,10 +173,19 @@ function ImageViewer({ src, filename }) {
 
   const clampZoom = (z) => Math.min(10, Math.max(0.1, z));
 
-  const onWheel = (e) => {
-    e.preventDefault();
-    setZoom(z => clampZoom(z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
-  };
+  // Native (non-passive) wheel listener so preventDefault() actually works.
+  // React's synthetic onWheel is passive in Chrome 73+ → preventDefault() no-op.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const handler = (e) => {
+      e.preventDefault();
+      setZoom(z => clampZoom(z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    };
+    el.addEventListener('wheel', handler, { passive: false });
+    return () => el.removeEventListener('wheel', handler);
+  }, []);
+
   const onMouseDown = (e) => {
     if (e.button !== 0) return;
     setDragging(true);
@@ -196,7 +217,6 @@ function ImageViewer({ src, filename }) {
       <div
         ref={containerRef}
         className="img-viewer-canvas"
-        onWheel={onWheel}
         onMouseDown={onMouseDown}
         onMouseMove={onMouseMove}
         onMouseUp={onMouseUp}
