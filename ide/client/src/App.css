@@ -21,6 +21,16 @@
   --sidebar-width: 260px;
   --device-panel-width: 340px;
   --topbar-height: 40px;
+
+  /* ── Syntax highlight colours (Catppuccin Mocha palette) ── */
+  --syn-keyword:   #cba6f7;   /* mauve   — def/class/if/for … */
+  --syn-builtin:   #89dceb;   /* sky     — print/len/self … */
+  --syn-string:    #a6e3a1;   /* green   — "hello" */
+  --syn-comment:   #6c7086;   /* overlay — # comment */
+  --syn-number:    #fab387;   /* peach   — 42 / 3.14 */
+  --syn-classname: #f9e2af;   /* yellow  — ClassName */
+  --syn-decorator: #f5c2e7;   /* pink    — @decorator */
+  --syn-op:        #89b4fa;   /* blue    — + - * = : , */
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -168,6 +178,8 @@ html, body, #root {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   background: var(--bg-primary);
 }
 
@@ -506,6 +518,7 @@ html, body, #root {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -946,65 +959,41 @@ html, body, #root {
 }
 
 /* ─── Editable TextEditor ───────────────────────────────────── */
+/* ─── Editor editable body ──────────────────────────────────────── */
 .editor-content--editable {
   display: flex;
   flex: 1;
   overflow: hidden;
-  padding: 0;
+  min-height: 0;
   font-family: var(--font-mono);
   font-size: 13px;
   line-height: 1.7;
 }
 
-.editor-line-numbers {
-  min-width: 52px;
-  padding: 12px 0;
-  text-align: right;
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.7;
-  user-select: none;
-  overflow: hidden;
-  background: var(--bg-secondary);
-  border-right: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-.editor-line-num {
-  padding-right: 12px;
-  padding-left: 8px;
-  height: calc(13px * 1.7);
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.editor-textarea {
+/* ── CodeMirror 6 container ────────────────────────────────────── */
+/* CM6 renders its own gutter, scrollable content, and highlight.   */
+/* All we need is a full-height flex container.                      */
+.editor-cm-wrap {
   flex: 1;
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  border: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+  position: relative;
+}
+.editor-cm-wrap .cm-editor {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+}
+.editor-cm-wrap .cm-editor.cm-focused {
   outline: none;
-  resize: none;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  line-height: 1.7;
-  padding: 12px 16px;
-  tab-size: 4;
-  caret-color: var(--accent);
-  overflow-y: auto;
-  white-space: pre;
-  overflow-x: auto;
+}
+.editor-cm-wrap .cm-scroller {
+  overflow: auto !important;
 }
 
-.editor-textarea::selection {
-  background: rgba(137, 180, 250, 0.25);
-}
-
-.editor-textarea::-webkit-scrollbar { width: 8px; height: 8px; }
-.editor-textarea::-webkit-scrollbar-track { background: transparent; }
-.editor-textarea::-webkit-scrollbar-thumb { background: var(--bg-surface); border-radius: 4px; }
-
+/* ── Save flash bar ─────────────────────────────────────────────── */
 .editor-save-bar {
   height: 24px;
   display: flex;
@@ -1015,11 +1004,55 @@ html, body, #root {
   flex-shrink: 0;
   transition: all 0.2s;
 }
+.editor-save-bar.saving { background: rgba(249,226,175,0.12); color: var(--yellow); }
+.editor-save-bar.saved  { background: rgba(166,227,161,0.12); color: var(--green);  }
+.editor-save-bar.error  { background: rgba(243,139,168,0.12); color: var(--red);    }
 
-.editor-save-bar.saving { background: rgba(249, 226, 175, 0.12); color: var(--yellow); }
-.editor-save-bar.saved  { background: rgba(166, 227, 161, 0.12); color: var(--green); }
-.editor-save-bar.error  { background: rgba(243, 139, 168, 0.12); color: var(--red); }
+/* ── Status bar (Ln/Col/symbol) ─────────────────────────────────── */
+.editor-status-bar {
+  height: 22px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  background: var(--bg-secondary);
+  flex-shrink: 0;
+  gap: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.editor-status-sep {
+  display: inline-block;
+  width: 1px;
+  height: 12px;
+  background: var(--border);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+.editor-status-stat {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+.editor-symbol {
+  font-style: italic;
+  color: var(--accent);
+  flex-shrink: 0;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.editor-path {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
 
+/* (kept for compat) */
 .editor-bottom-bar {
   height: 22px;
   display: flex;
@@ -1032,26 +1065,121 @@ html, body, #root {
   flex-shrink: 0;
   gap: 16px;
 }
-
-.editor-path {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-}
-
-.editor-hint {
-  flex-shrink: 0;
-  opacity: 0.7;
-}
+.editor-hint { flex-shrink: 0; opacity: 0.7; }
 
 .tab-dirty {
   color: var(--peach);
   font-size: 10px;
   margin-right: 2px;
   line-height: 1;
+}
+.tab-icon { margin-right: 4px; font-size: 12px; }
+
+/* ─── Editor loading state ──────────────────────────────────── */
+.editor-loading {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.editor-spinner {
+  width: 18px; height: 18px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ─── Image Viewer ──────────────────────────────────────────── */
+.img-viewer-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-tertiary);
+}
+
+.img-viewer-toolbar {
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 8px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.img-viewer-name {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+  font-size: 12px;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.img-viewer-dim {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.img-zoom-btn {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  border-radius: 4px;
+  width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0;
+  transition: background 0.15s;
+}
+.img-zoom-btn:hover { background: var(--bg-hover); }
+
+.img-zoom-pct {
+  min-width: 44px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.img-viewer-canvas {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  /* checkerboard bg = transparent pattern */
+  background-color: #1a1a2e;
+  background-image:
+    linear-gradient(45deg, #252540 25%, transparent 25%),
+    linear-gradient(-45deg, #252540 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #252540 75%),
+    linear-gradient(-45deg, transparent 75%, #252540 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+}
+
+.img-viewer-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+  transition: transform 0.05s ease-out;
+  user-select: none;
+  -webkit-user-drag: none;
+  box-shadow: 0 4px 32px rgba(0,0,0,0.6);
 }
 
 /* ─── Terminal multi-tab ────────────────────────────────────── */

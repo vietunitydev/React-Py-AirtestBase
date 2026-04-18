@@ -293,9 +293,31 @@ app.get("/api/file", (req, res) => {
   if (!fs.existsSync(absolute))
     return res.status(404).json({ error: "not found" });
 
-  const content = fs.readFileSync(absolute, "utf-8");
-  res.json({ path: filePath, content });
+  // Detect image files → return base64 instead of text
+  const ext = path.extname(filePath).toLowerCase();
+  const imageMimes = {
+    '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+    '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml',
+    '.bmp': 'image/bmp', '.ico': 'image/x-icon',
+  };
+  if (imageMimes[ext]) {
+    const buf = fs.readFileSync(absolute);
+    return res.json({
+      path: filePath, type: 'image',
+      mime: imageMimes[ext],
+      base64: buf.toString('base64'),
+    });
+  }
+
+  try {
+    const content = fs.readFileSync(absolute, "utf-8");
+    res.json({ path: filePath, type: 'text', content });
+  } catch (err) {
+    // Binary but not recognised image — return placeholder
+    res.json({ path: filePath, type: 'text', content: `# Binary file: ${filePath}\n# Cannot display.` });
+  }
 });
+
 
 // ── REST: Save file ──────────────────────────────────────────────────
 app.put("/api/file", (req, res) => {
