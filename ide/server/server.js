@@ -61,7 +61,49 @@ const PYTHON = (() => {
   return "python3";
 })();
 
+// ── Helper: Inject <base target> & scripts into Airtest HTML ─────────────────
+function serveReportHtml(html, baseHref) {
+  const baseTag = `<base href="${baseHref}">`;
+  if (/<head[^>]*>/i.test(html)) {
+    html = html.replace(/<head([^>]*)>/i, `<head$1>${baseTag}`);
+  } else {
+    html = baseTag + html;
+  }
+  const guard = `<script>
+  document.addEventListener('click', function(e) {
+    var a = e.target.closest('a[href]');
+    if (!a) return;
+    var href = a.getAttribute('href');
+    if (href && !href.startsWith('http') && !href.startsWith('#') && href.endsWith('.html')) {
+      e.preventDefault();
+      window.open(a.href, '_blank');
+    }
+  }, true);
+  </script>`;
+  return html.includes('</body>')
+    ? html.replace('</body>', guard + '</body>')
+    : html + guard;
+}
+
+// ── Intercept raw HTML inside /reports/ to inject ────────────────────────────
+app.get('/reports/*', (req, res, next) => {
+  if (!req.path.endsWith('.html')) return next();
+  const relPath = req.params[0];
+  const filePath = path.join(PROJECT_ROOT, 'core', 'reports', relPath);
+  if (!filePath.startsWith(path.join(PROJECT_ROOT, 'core', 'reports'))) {
+    return res.status(403).send('Forbidden');
+  }
+  try {
+    let html = fs.readFileSync(filePath, 'utf-8');
+    const dirRel = path.dirname(relPath).replace(/\\/g, '/');
+    html = serveReportHtml(html, `/reports/${dirRel}/`);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(html);
+  } catch { next(); }
+});
+
 app.use("/reports", express.static(path.join(PROJECT_ROOT, "core", "reports")));
+
 
 // ── Static: serve Airtest package assets ─────────────────────────────
 // The generated HTML uses absolute filesystem paths like:
@@ -531,6 +573,10 @@ app.get("/api/reports", (_req, res) => {
               name: timeEntry.name,
               path: `core/reports/${dateEntry.name}/${timeEntry.name}`,
               summaryUrl,
+              // Relative path from PROJECT_ROOT to the summary HTML file
+              summaryPath: summaryAbs
+                ? path.relative(PROJECT_ROOT, summaryAbs).replace(/\\/g, '/')
+                : null,
               reportFiles,
               status: "unknown",
             };
@@ -542,6 +588,28 @@ app.get("/api/reports", (_req, res) => {
     res.json({ dates });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// ── REST: Report HTML with injected <base> tag ────────────────────────
+// Airtest HTML reports use relative paths for images/CSS.
+// Injecting <base href> lets the browser resolve them correctly regardless
+// of which URL the iframe is loaded from.
+app.get('/api/report-html', (req, res) => {
+  if (!req.query.path) return res.status(400).send('Missing path parameter');
+  const filePath = path.resolve(PROJECT_ROOT, req.query.path);
+  // Security: must stay inside PROJECT_ROOT
+  if (!filePath.startsWith(PROJECT_ROOT + path.sep) && filePath !== PROJECT_ROOT) {
+    return res.status(403).send('Forbidden');
+  }
+  try {
+    let html = fs.readFileSync(filePath, 'utf-8');
+    const dir = path.dirname(req.query.path).replace(/\\/g, '/');
+    html = serveReportHtml(html, `/${dir}/`);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(html);
+  } catch (e) {
+    res.status(404).send('Not found: ' + e.message);
   }
 });
 

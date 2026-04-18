@@ -1094,6 +1094,15 @@ html, body, #root {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ─── HTML Report iframe ─────────────────────────────────────── */
+.report-iframe {
+  flex: 1;
+  width: 100%;
+  border: none;
+  background: #fff;
+  min-height: 0;
+}
+
 /* ─── Image Viewer ──────────────────────────────────────────── */
 .img-viewer-wrap {
   flex: 1;
@@ -1535,6 +1544,43 @@ html, body, #root {
   border-radius: 3px;
 }
 
+/* Tab buttons inside the preview toolbar */
+.rv-tab-btn {
+  padding: 3px 10px;
+  font-size: 11px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  white-space: nowrap;
+}
+.rv-tab-btn:hover {
+  background: rgba(137,180,250,0.1);
+  color: var(--text-primary);
+}
+.rv-tab-btn.active {
+  background: rgba(137,180,250,0.18);
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+/* ↗ open-in-new-tab button in toolbar */
+.rv-tab-open {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 2px 7px;
+  cursor: pointer;
+  transition: color 0.12s, border-color 0.12s;
+}
+.rv-tab-open:hover { color: var(--accent); border-color: var(--accent); }
+
 /* Individual test HTML chips */
 .rv-file-tabs {
   display: flex;
@@ -1574,13 +1620,79 @@ html, body, #root {
 }
 .rv-open-btn:hover { background: rgba(137,180,250,0.18); border-color: var(--accent); }
 
-/* Iframe — fills all remaining space */
+/* Iframe — fills all remaining space (kept for reference) */
 .rv-iframe {
   flex: 1;
   border: none;
   width: 100%;
   background: #fff;
 }
+
+/* Summary card — shown in preview panel instead of iframe */
+.rv-summary-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px;
+}
+.rv-summary-icon { font-size: 56px; opacity: 0.6; }
+.rv-summary-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: center;
+}
+.rv-summary-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.rv-open-report-btn {
+  margin-top: 8px;
+  padding: 10px 24px;
+  background: var(--accent);
+  color: #1e1e2e;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.rv-open-report-btn:hover { opacity: 0.85; }
+.rv-open-report-btn--secondary {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  font-weight: 500;
+  font-size: 12px;
+  padding: 6px 14px;
+  border-radius: 6px;
+}
+.rv-open-report-btn--secondary:hover {
+  background: rgba(137,180,250,0.1);
+}
+.rv-file-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+/* Open icon in tree row */
+.rv-open-icon {
+  margin-left: auto;
+  padding: 0 4px;
+  font-size: 11px;
+  color: var(--accent);
+  opacity: 0;
+  transition: opacity 0.15s;
+  cursor: pointer;
+}
+.rv-time-row:hover .rv-open-icon { opacity: 1; }
 
 /* Empty state */
 .rv-preview-empty {

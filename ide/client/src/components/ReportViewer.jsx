@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+
 
 /**
  * ReportViewer
@@ -14,6 +15,11 @@ export default function ReportViewer() {
   const [selectedRun, setSelectedRun] = useState(null);
   const [loadingReports, setLoadingReports] = useState(true);
 
+  // HTML content fetched for inline rendering (srcdoc)
+  const [reportHtml, setReportHtml] = useState('');      // summary
+  const [reportHtmlTab, setReportHtmlTab] = useState('summary'); // 'summary' | device key
+  const [reportHtmlLoading, setReportHtmlLoading] = useState(false);
+
   // ── Log state
   const [logDates, setLogDates] = useState([]);
   const [expandedLogDates, setExpandedLogDates] = useState(new Set());
@@ -21,6 +27,18 @@ export default function ReportViewer() {
   const [selectedDevice, setSelectedDevice] = useState(null);
   const [logContent, setLogContent] = useState('');
   const [logImages, setLogImages] = useState([]);
+
+  // ── Fetch HTML for srcdoc iframe
+  const fetchReportHtml = useCallback((path) => {
+    if (!path) return;
+    setReportHtmlLoading(true);
+    setReportHtml('');
+    fetch(`/api/report-html?path=${encodeURIComponent(path)}`)
+      .then((r) => r.text())
+      .then((html) => { setReportHtml(html); setReportHtmlLoading(false); })
+      .catch(() => { setReportHtml('<p style="color:red">Failed to load report</p>'); setReportHtmlLoading(false); });
+  }, []);
+
 
   // ─── Fetch reports ────────────────────────────────────────────────
   const fetchReports = () => {
@@ -54,6 +72,13 @@ export default function ReportViewer() {
 
   useEffect(() => { if (mode === 'report') fetchReports(); }, [mode]);
   useEffect(() => { if (mode === 'log') fetchLogs(); }, [mode]);
+  // When selectedRun changes, auto-load summary HTML
+  useEffect(() => {
+    if (!selectedRun?.summaryPath) { setReportHtml(''); return; }
+    setReportHtmlTab('summary');
+    fetchReportHtml(selectedRun.summaryPath);
+  }, [selectedRun, fetchReportHtml]);
+
 
   // Load log content when device selected
   useEffect(() => {
@@ -118,6 +143,19 @@ export default function ReportViewer() {
                           className={`rv-time-row ${sel ? 'selected' : ''}`}
                           onClick={() => setSelectedRun({ date: dateEntry.name, ...run })}>
                           {run.name}
+                          {run.summaryPath && (
+                            <span
+                              className="rv-open-icon"
+                              title="Open report in new tab"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                window.open(
+                                  `/?report=${encodeURIComponent(run.summaryPath)}`,
+                                  '_blank'
+                                );
+                              }}
+                            >↗</span>
+                          )}
                         </div>
                       );
                     })}
@@ -182,39 +220,63 @@ export default function ReportViewer() {
               </div>
             ) : (
               <>
-                {/* Header bar */}
+                {/* ── Toolbar: run label + per-device tabs */}
                 <div className="rv-preview-header">
                   <span className="rv-preview-run-label">{selectedRun.date} / {selectedRun.name}</span>
-                  {selectedRun.summaryUrl && (
-                    <span className="rv-preview-file-label">summary.html</span>
+
+                  {/* Tab: summary */}
+                  {selectedRun.summaryPath && (
+                    <button
+                      className={`rv-tab-btn ${reportHtmlTab === 'summary' ? 'active' : ''}`}
+                      onClick={() => { setReportHtmlTab('summary'); fetchReportHtml(selectedRun.summaryPath); }}
+                    >summary.html</button>
                   )}
-                  {/* Links to individual test reports */}
-                  {selectedRun.reportFiles?.map((f) => (
-                    <a key={f.url} href={f.url} target="_blank" rel="noreferrer" className="rv-file-chip">
-                      {f.device}/{f.name}
-                    </a>
-                  ))}
-                  {selectedRun.summaryUrl && (
-                    <a className="rv-open-btn" href={selectedRun.summaryUrl}
-                      target="_blank" rel="noreferrer" title="Open in new tab">↗</a>
+
+                  {/* Tab: per-device HTML */}
+                  {selectedRun.reportFiles?.map((f) => {
+                    const key = `${f.device}/${f.name}`;
+                    const devPath = `core/reports/${selectedRun.date}/${selectedRun.name}/${f.device}/${f.name}`;
+                    return (
+                      <button key={key}
+                        className={`rv-tab-btn ${reportHtmlTab === key ? 'active' : ''}`}
+                        onClick={() => { setReportHtmlTab(key); fetchReportHtml(devPath); }}
+                      >{f.device.replace('_', ':')}</button>
+                    );
+                  })}
+
+                  {/* Open current in new tab */}
+                  <span style={{ flex: 1 }} />
+                  {selectedRun.summaryPath && (
+                    <button className="rv-tab-open"
+                      onClick={() => window.open(
+                        `/?report=${encodeURIComponent(selectedRun.summaryPath)}`, '_blank'
+                      )}
+                      title="Open in new tab">↗</button>
                   )}
                 </div>
 
-                {/* Summary iframe — full height */}
-                {selectedRun.summaryUrl ? (
+                {/* ── Inline iframe via srcdoc */}
+                {reportHtmlLoading && (
+                  <div className="rv-preview-empty">
+                    <div className="editor-spinner" style={{ width: 28, height: 28 }} />
+                    <span>Loading report…</span>
+                  </div>
+                )}
+                {!reportHtmlLoading && reportHtml && (
                   <iframe
-                    key={selectedRun.summaryUrl}
+                    key={selectedRun.summaryPath + reportHtmlTab}
                     className="rv-iframe"
-                    src={selectedRun.summaryUrl}
-                    title="Test Report Summary"
-                    sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                    srcdoc={reportHtml}
+                    title="Report"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-top-navigation-by-user-activation allow-popups-to-escape-sandbox"
                   />
-                ) : (
+                )}
+                {!reportHtmlLoading && !reportHtml && (
                   <div className="rv-preview-empty">
                     <div className="rv-preview-empty-icon">🗂️</div>
                     <div>No summary.html found</div>
                     <small style={{ color: '#888', marginTop: 6 }}>
-                      core/reports/{selectedRun.date}/{selectedRun.name}/summary.html
+                      core/reports/{selectedRun.date}/{selectedRun.name}/
                     </small>
                   </div>
                 )}

@@ -15,6 +15,17 @@ import { syntaxHighlighting,
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const IMAGE_EXTS = /\.(png|jpe?g|gif|webp|svg|bmp|ico)$/i;
+const HTML_EXTS  = /\.html?$/i;
+
+// Convert a filesystem path containing core/reports/... to /reports/... URL
+function pathToReportUrl(filePath) {
+  const norm  = (filePath || '').replace(/\\/g, '/');
+  const marker = 'core/reports/';
+  const idx   = norm.indexOf(marker);
+  if (idx === -1) return null;
+  return '/reports/' + norm.slice(idx + marker.length);
+}
+
 
 function getSymbolAt(docText, lineNumber) {
   const lines = docText.split('\n');
@@ -313,14 +324,17 @@ export default function TextEditor({ tabs, activeTab, onTabSelect, onTabClose })
   }, [fileContents]);
 
   // ── Derived state ─────────────────────────────────────────────────
-  const fc        = fileContents[activeTab];
-  const state     = loadState[activeTab];
-  const isLoading = state === 'loading' || (!fc && !!activeTab);
-  const isImage   = fc?.type === 'image';
-  const content   = fc?.content ?? '';
-  const isDirty   = fc && fc.type === 'text' && fc.content !== fc.saved;
+  const fc         = fileContents[activeTab];
+  const state      = loadState[activeTab];
+  const isHtml     = HTML_EXTS.test(activeTab || '');
+  const reportUrl  = isHtml ? pathToReportUrl(activeTab || '') : null;
+  // HTML files are served via iframe — skip /api/file entirely
+  const isLoading  = !isHtml && (state === 'loading' || (!fc && !!activeTab));
+  const isImage    = !isHtml && fc?.type === 'image';
+  const content    = fc?.content ?? '';
+  const isDirty    = fc && fc.type === 'text' && fc.content !== fc.saved;
   const saveStatus_ = saveStatus[activeTab];
-  const symbol    = getSymbolAt(content, cursor.line);
+  const symbol     = getSymbolAt(content, cursor.line);
 
   // ── Update CM callbacks each render (no EditorView recreation) ────
   onChangeRef.current = (val) => {
@@ -393,7 +407,23 @@ export default function TextEditor({ tabs, activeTab, onTabSelect, onTabClose })
         </div>
       )}
 
-      {!isLoading && isImage && (
+      {/* HTML report — iframe pointing to /reports/... served by Node server */}
+      {isHtml && reportUrl && (
+        <iframe
+          key={reportUrl}
+          className="report-iframe"
+          src={`http://localhost:3001${reportUrl}`}
+          title={activeTab?.split('/').pop() || 'Report'}
+          sandbox="allow-scripts allow-same-origin"
+        />
+      )}
+      {isHtml && !reportUrl && (
+        <div className="editor-loading">
+          <span style={{ color: 'var(--red)' }}>⚠ Cannot resolve report URL</span>
+        </div>
+      )}
+
+      {!isLoading && !isHtml && isImage && (
         <ImageViewer
           src={`data:${fc.mime};base64,${fc.base64}`}
           mime={fc.mime}
@@ -407,7 +437,7 @@ export default function TextEditor({ tabs, activeTab, onTabSelect, onTabClose })
       <div
         className="editor-cm-wrap"
         ref={setCmContainer}
-        style={{ display: isLoading || isImage ? 'none' : 'flex' }}
+        style={{ display: isLoading || isImage || isHtml ? 'none' : 'flex' }}
       />
 
       {/* ── Status bar ──────────────────────────────────────────────── */}
