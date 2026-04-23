@@ -86,7 +86,7 @@ class BasePage:
             Exception: with a snapshot attached when element is not found.
         """
         try:
-            pos = wait(template, timeout=timeout)
+            pos = wait(template, timeout)
             if msg:
                 log(f"Found: {msg}")
             return pos
@@ -106,7 +106,7 @@ class BasePage:
         failure screenshot if the element never appears.
         """
         try:
-            wait(template, timeout=timeout)
+            wait(template, timeout)
             touch(template)
             if msg:
                 log(f"Clicked: {msg}")
@@ -215,7 +215,7 @@ class BasePage:
             AssertionError: with a screenshot attached.
         """
         try:
-            wait(template, timeout=timeout)
+            wait(template, timeout)
             log(f"assert_exists PASSED: {msg or 'element found'}")
         except TargetNotFoundError:
             snapshot(msg=f"assert_exists FAILED: {msg}")

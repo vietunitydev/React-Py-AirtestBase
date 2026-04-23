@@ -1,9 +1,9 @@
 {
   "selected_devices": [
-    "10.20.21.204:46731",
-    "192.168.1.198:42015"
+    "10.20.21.1:45539"
   ],
   "selected_scripts": [
+    "core/tests/test_tutorial_0_welcome.py",
     "core/tests/test_login.py"
   ],
   "app_package": "com.aiavatar.nemrecall",
@@ -11,16 +11,26 @@
   "report_path": "core/reports",
   "image_save_path": "core/pages/images",
   "test_scripts": [
-    "core/tests/test_login.py"
+    "core/tests/test_email_login.py",
+    "core/tests/test_login.py",
+    "core/tests/test_tutorial_0_welcome.py",
+    "core/tests/test_tutorial_1_gacha.py",
+    "core/tests/test_tutorial_2_teamsetup.py",
+    "core/tests/test_tutorial_3_combat.py",
+    "core/tests/test_tutorial_4_card.py",
+    "core/tests/test_tutorial_5_trialtower.py",
+    "core/tests/test_tutorial_6_serverdive.py",
+    "core/tests/test_tutorial_7_aichat.py"
   ],
   "pipelines": [
     {
       "id": "pipe_1776446246645",
       "name": "Pipeline 1",
       "scripts": [
-        "core/tests/test_login.py"
+        "core/tests/test_login.py",
+        "core/tests/test_tutorial_0_welcome.py"
       ],
-      "device": "192.168.1.198:42015"
+      "device": "10.20.21.1:45539"
     }
   ]
 }

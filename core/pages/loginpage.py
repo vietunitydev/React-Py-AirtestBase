@@ -11,6 +11,8 @@ tabtostart_button = Template(r"core/pages/images/tpl1776306132157.png")
 nem_recall_text = Template(r"core/pages/images/tpl1776306162061.png")
 character_game_1 = Template(r"core/pages/images/tpl1776306174455.png")
 
+download_asset = Template("core/pages/images/tpl1776918044491.png")  # TODO: cap màn hình download asset (progress bar / loading screen)
+
 age_panel = Template(r"core/pages/images/tpl1776306480780.png")
 agree_button = Template(r"core/pages/images/tpl1776306640291.png", target_pos=4)
 continue_button = Template(r"core/pages/images/tpl1776306734574.png")
@@ -36,12 +38,13 @@ class LoginPage(BasePage):
     """Page Object for the entire login / onboarding flow."""
 
     # Timing constants — defined per screen
-    HOME_VIEW_WAIT_SECONDS = 3
+    HOME_VIEW_WAIT_SECONDS = 6
     AFTER_START_DELAY_SECONDS = 0.5
     AFTER_AGE_PANEL_DELAY_SECONDS = 0.5
     AFTER_GUEST_CONFIRM_DELAY_SECONDS = 1
     AFTER_SKIP_PERSONAL_DELAY_SECONDS = 2
     FINAL_STABILIZE_DELAY_SECONDS = 3
+    DOWNLOAD_ASSET_EXTRA_WAIT_SECONDS = 20
 
     def __init__(self) -> None:
         super().__init__()
@@ -70,8 +73,19 @@ class LoginPage(BasePage):
         wait(home_view)
 
     def _tap_to_start(self) -> None:
-        """Click the Tap To Start button."""
+        """Click the Tap To Start button.
+
+        Nếu sau khi tap xuất hiện màn hình download asset (progress bar loading),
+        chờ thêm DOWNLOAD_ASSET_EXTRA_WAIT_SECONDS trước khi tiếp tục.
+        """
+                # Nếu màn hình download asset xuất hiện, đợi thêm để download xong
+        if exists(download_asset):
+            log("Step: download asset detected – waiting extra time")
+            snapshot(msg="download_asset_detected")
+            sleep(self.DOWNLOAD_ASSET_EXTRA_WAIT_SECONDS)
+
         log("Step: tap to start")
+        sleep(self.AFTER_START_DELAY_SECONDS)
         pos_start, all_exist = self.check_multiple_elements(
             tabtostart_button, nem_recall_text, character_game_1
         )
@@ -83,6 +97,7 @@ class LoginPage(BasePage):
                 touch(pos_start)
             else:
                 self.wait_and_click(tabtostart_button, "Tab To Start button")
+
         sleep(self.AFTER_START_DELAY_SECONDS)
 
     def _handle_age_panel(self) -> None:
@@ -104,11 +119,15 @@ class LoginPage(BasePage):
     def _skip_onboarding(self) -> None:
         """Skip personal test và skip chat."""
         log("Step: skip personal test")
-        self.wait_and_click(skip_personal_test, "Skip Personal Test")
+        sleep(6)
+        wait(skip_personal_test,10)
+        touch(skip_personal_test)
         sleep(self.AFTER_SKIP_PERSONAL_DELAY_SECONDS)
 
         log("Step: skip chat")
-        self.wait_and_click(skip_chat, "Skip Chat")
+        sleep(5)
+        wait(skip_chat,10)
+        touch(skip_chat)
         sleep(self.FINAL_STABILIZE_DELAY_SECONDS)
 
     def _verify_home(self) -> None:
