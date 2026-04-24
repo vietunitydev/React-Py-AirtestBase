@@ -74,69 +74,81 @@ class Tutorial3CombatPage(BasePage):
     def _step0_intro_panicked(self) -> None:
         """Show panicked icon dialog (tut_combat_01) – tap overlay to continue."""
         log("Step: tut_combat_01 – panicked intro dialog")
-        self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait dialog to show")
-        self.wait_and_click(tut_combat_01, "combat dialog step 0 (panicked)")
+        self.sleep(3, reason="wait dialog to show")
+        wait(tut_combat_01, timeout=10)
+        touch(tut_combat_01_btn)
         self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait overlay clickable")
 
     def _step1_explain_turn_order(self) -> None:
         """Point to BattleTurnOrder + locked pointer + dialog (tut_combat_02)."""
         log("Step: tut_combat_02 – explain BattleTurnOrder")
-        self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait dialog to show")
-        self.wait_and_click(tut_combat_02, "combat dialog step 1 – turn order")
+        self.sleep(3, reason="wait dialog to show")
+        wait(tut_combat_02, timeout=10)
+        touch(tut_combat_02_btn)
         self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait overlay clickable")
 
     def _step2_explain_pointing(self) -> None:
         """Show pointing dialog (tut_combat_03) – tap overlay to continue."""
         log("Step: tut_combat_03 – pointing explanation dialog")
-        self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait dialog to show")
-        self.wait_and_click(tut_combat_03, "combat dialog step 2 (pointing)")
+        self.sleep(3, reason="wait dialog to show")
+        wait(tut_combat_03, timeout=10)
+        touch(tut_combat_03_btn)
         self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait overlay clickable")
 
     def _step3_prompt_attack(self) -> None:
         """Dialog (tut_combat_04) then pointer on BattleAttackButton (no hide, tap to advance)."""
         log("Step: tut_combat_04 – prompt tap attack button")
-        self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait dialog to show")
-        self.wait_and_click(tut_combat_04, "combat dialog step 3 – attack prompt")
+        self.sleep(3, reason="wait dialog to show")
+        wait(tut_combat_04, timeout=10)
+        touch(tut_combat_04_btn)
         self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait attack button")
 
     def _step4_tap_attack(self) -> None:
         """Pointer on BattleAttackButton – actually tap to perform attack."""
         log("Step: tap BattleAttackButton")
-        self.wait_and_click(btn_attack, "BattleAttackButton")
+        self.sleep(2, reason="wait attack button")
+        wait(btn_attack, timeout=10)
+        touch(btn_attack)
         self.sleep(self.AFTER_STEP_PAUSE_SECONDS, reason="wait target selection")
 
     def _step5_select_enemy(self) -> None:
         """Dialog (tut_combat_06) + pointer on EnemyCenterRight – tap to select enemy."""
         log("Step: tut_combat_06 – tap EnemyCenterRight")
-        self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait dialog to show")
-        self.wait_and_click(btn_enemy_center, "EnemyCenterRight")
+        self.sleep(3, reason="wait dialog to show")
+        wait(btn_enemy_center, timeout=10)
+        touch(btn_enemy_center)
         self.sleep(self.AFTER_STEP_PAUSE_SECONDS, reason="wait ability prompt")
 
     def _step6_prompt_ability(self) -> None:
         """Dialog (tut_combat_07) + pointer on BattleAbilityButton."""
         log("Step: tut_combat_07 – prompt BattleAbilityButton")
-        self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait dialog to show")
-        self.wait_and_click(tut_combat_07, "combat dialog step 6 – ability prompt")
-        self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait ability button")
+        self.sleep(5, reason="wait dialog to show")
+        wait(tut_combat_07, timeout=10)
+        touch(tut_combat_07_btn)
+        self.sleep(2, reason="wait ability button")
 
     def _step7_prompt_ultimate(self) -> None:
         """Dialog (tut_combat_09) + pointer on BattleUltimateButton."""
         log("Step: tut_combat_09 – prompt BattleUltimateButton")
-        self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait dialog to show")
-        self.wait_and_click(tut_combat_09, "combat dialog step 7 – ultimate prompt")
-        self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait ultimate button")
+        self.sleep(5, reason="wait dialog to show")
+        wait(tut_combat_09, timeout=10)
+        touch(tut_combat_09_btn)
+        self.sleep(2, reason="wait ultimate button")
 
     def _step8_explain_status_bar(self) -> None:
         """Dialog (tut_combat_11) + pointer on TargetCharacterStatusBar."""
         log("Step: tut_combat_11 – explain TargetCharacterStatusBar")
-        self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait dialog to show")
-        self.wait_and_click(tut_combat_11, "combat dialog step 8 – status bar")
-        self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait status bar")
+        self.sleep(3, reason="wait dialog to show")
+        wait(tut_combat_11, timeout=10)
+        touch(tut_combat_11_btn)
+        self.sleep(2, reason="wait status bar")
 
     def _step9_tap_status_bar(self) -> None:
         """Dialog (tut_combat_12) + tap TargetCharacterStatusBar to advance."""
         log("Step: tut_combat_12 – tap TargetCharacterStatusBar")
-        self.wait_and_click(target_status_bar, "TargetCharacterStatusBar")
+        self.sleep(3, reason="wait dialog to show")
+        wait(target_status_bar, timeout=10)
+        touch(target_status_bar)
         self.sleep(self.AFTER_STEP_PAUSE_SECONDS, reason="wait cards manager")
 
     def _step10_tap_cards_manager(self) -> None:

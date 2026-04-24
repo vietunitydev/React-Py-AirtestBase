@@ -89,23 +89,25 @@ class LoginPage(BasePage):
         pos_start, all_exist = self.check_multiple_elements(
             tabtostart_button, nem_recall_text, character_game_1
         )
+        sleep(2)
         if pos_start and all_exist:
-            touch(pos_start)
+            touch(nem_recall_text)
         else:
             snapshot(msg="tap_to_start: not all elements found, retrying")
             if pos_start:
-                touch(pos_start)
+                touch(nem_recall_text)
             else:
-                self.wait_and_click(tabtostart_button, "Tab To Start button")
+                self.wait_and_click(nem_recall_text, "Tab To Start button")
 
         sleep(self.AFTER_START_DELAY_SECONDS)
 
     def _handle_age_panel(self) -> None:
         """Handle age confirmation panel if it appears."""
         log("Step: handle age panel")
-        if exists(age_panel):
-            touch(agree_button)
-            touch(continue_button)
+        wait(age_panel, 20)
+        touch(agree_button)
+        sleep(0.5)
+        touch(continue_button)
         sleep(self.AFTER_AGE_PANEL_DELAY_SECONDS)
 
     def _login_as_guest(self) -> None:

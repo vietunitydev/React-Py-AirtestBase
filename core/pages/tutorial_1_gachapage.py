@@ -20,6 +20,7 @@ btn_confirm         = Template("core/pages/images/tut1_confirm.png")  # TODO: ca
 btn_recall_ok       = Template("core/pages/images/tut1_ok.png")  # TODO: cap RecallOkButton on result screen
 btn_recall_home     = Template("core/pages/images/tut1_home.png")  # TODO: cap RecallHomeToggle (last step, auto-advance)
 overlay_continue    = Template("core/pages/images/tap_to_continue_btn.png")  # TODO: cap continue/overlay clickable area
+btn_skip    = Template("core/pages/images/tut1_skip.png")  # TODO: cap continue/overlay clickable area
 
 tabtostart_button = Template(r"core/pages/images/tpl1776306132157.png")
 nem_recall_text = Template(r"core/pages/images/tpl1776306162061.png")
