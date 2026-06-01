@@ -1,8 +1,14 @@
 {
   "selected_devices": [
-    "10.20.21.18:38907"
+    "10.20.21.18:39071",
+    "10.20.21.115:43971",
+    "10.20.21.115:41329"
   ],
   "selected_scripts": [
+    "core/tests/test_tutorial_2_teamsetup.py",
+    "core/tests/test_email_login.py",
+    "core/tests/test_login.py",
+    "core/tests/test_tutorial_0_welcome.py",
     "core/tests/test_tutorial_1_gacha.py"
   ],
   "app_package": "com.aiavatar.nemrecall",
@@ -28,9 +34,10 @@
       "scripts": [
         "core/tests/test_login.py",
         "core/tests/test_tutorial_0_welcome.py",
-        "core/tests/test_tutorial_1_gacha.py"
+        "core/tests/test_tutorial_1_gacha.py",
+        "core/tests/test_tutorial_2_teamsetup.py"
       ],
-      "device": "10.20.21.18:38907"
+      "device": "10.20.21.115:41329"
     }
   ]
 }

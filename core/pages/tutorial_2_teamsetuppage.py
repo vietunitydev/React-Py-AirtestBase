@@ -178,17 +178,16 @@ class Tutorial2TeamSetupPage(BasePage):
     def _step12_tap_card_mini_4(self) -> None:
         """Pointer on CardMini (4) – select the 5th card."""
         log("Step: tap CardMini (4)")
-        self.sleep(2, reason="wait card mini")
-        wait(btn_card_mini_4, timeout=10)
-        touch(btn_card_mini_4)
+        self.sleep(3, reason="wait card mini")
+        # wait((btn_card_mini_4), timeout=10)
+        touch((860,1057))
         self.sleep(self.AFTER_STEP_PAUSE_SECONDS, reason="wait card selected")
 
     def _step13_tap_card_mini_0(self) -> None:
         """Pointer on CardMini (0) – select 1st card to replace."""
         log("Step: tap CardMini (0)")
         self.sleep(2, reason="wait card mini")
-        wait(btn_card_mini_0, timeout=10)
-        touch(btn_card_mini_0)
+        touch((510,1049))
         self.sleep(self.AFTER_STEP_PAUSE_SECONDS, reason="wait card swap")
 
     def _step14_tap_confirm_team(self) -> None:

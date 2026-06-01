@@ -11,8 +11,6 @@ venv/
 core/logs/
 core/reports/
 *.log
-.tmp_screenshot.png
-.tmp_crop.py
 
 # Node.js (IDE Server)
 ide/server/node_modules/

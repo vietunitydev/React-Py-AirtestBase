@@ -60,3 +60,6 @@ Screens: <list of screen names>
 ```
 
 Now wait for the tester's input and generate the spec.
+
+button abc
+ 

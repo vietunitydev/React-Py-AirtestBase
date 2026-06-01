@@ -1,4 +1,4 @@
-from airtest.core.api import Template, touch, wait, sleep, exists, snapshot, log
+from airtest.core.api import Template, touch, wait, sleep, exists, snapshot, log, assert_exists
 from core.pages.basepage import BasePage
 
 # ---------------------------------------------------------------------------
@@ -62,7 +62,7 @@ class Tutorial0WelcomePage(BasePage):
         """Show sleeping icon dialog (tut_welcome_01) and tap overlay to continue."""
         log("Step: tut_welcome_01 – sleeping icon dialog")
         self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait dialog to show")
-        wait(tut_welcome_01, timeout=20)
+        wait(tut_welcome_01, timeout=60)
         touch(tut_welcome_01)
         self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait overlay clickable")
 

@@ -27,6 +27,9 @@ btn_ultimate        = Template("___")  # TODO: cap BattleUltimateButton
 target_status_bar   = Template("___")  # TODO: cap TargetCharacterStatusBar
 battle_cards_mgr    = Template("___")  # TODO: cap BattleCardsManager
 
+tabtostart_button = Template(r"core/pages/images/tpl1776306132157.png")
+nem_recall_text = Template(r"core/pages/images/tpl1776306162061.png")
+character_game_1 = Template(r"core/pages/images/tpl1776306174455.png")
 
 class Tutorial3CombatPage(BasePage):
     """Page Object for Tutorial 3 – Combat.
@@ -191,3 +194,21 @@ class Tutorial3CombatPage(BasePage):
         self.sleep(self.AFTER_DIALOG_DELAY_SECONDS, reason="wait dialog to show")
         self.wait_and_click(tut_combat_17, "combat dialog step 15 – conclusion")
         snapshot(msg="Tutorial 3 Combat – completed")
+
+    def _tap_to_start(self) -> None:
+        """Click the Tap To Start button."""
+        log("Step: tap to start")
+        self.sleep(5)
+        pos_start, all_exist = self.check_multiple_elements(
+            tabtostart_button, nem_recall_text, character_game_1
+        )
+        if pos_start and all_exist:
+            touch(pos_start)
+        else:
+            snapshot(msg="tap_to_start: not all elements found, retrying")
+            if pos_start:
+                touch(pos_start)
+            else:
+                wait(tabtostart_button, timeout=20)
+                touch(tabtostart_button)
+        self.sleep(3)
